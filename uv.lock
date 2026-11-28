@@ -2134,7 +2134,7 @@ wheels = [
 
 [[package]]
 name = "invenio-pidbox"
-version = "0.9.18"
+version = "0.9.19"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "commonmeta-py", extra = ["backend"] },
@@ -2142,9 +2142,9 @@ dependencies = [
     { name = "invenio-app-rdm" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7b/ab/639783abc53d276b93f86db5f6493b67943995bf551788cec4ac5efe5fb5/invenio_pidbox-0.9.18.tar.gz", hash = "sha256:4ec7cc85ed98d056e3600ef517f663e4dc40b7de47631c3c761b9b986696fc54", size = 291243, upload-time = "2026-11-28T21:29:45.689Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6d/77/8dab4092f65c9171472a8445ce679cee93664ad1bcf6fe8b978aaac41f07/invenio_pidbox-0.9.19.tar.gz", hash = "sha256:6f9699b8feadd81017325f3728eacf6ea4000e6556014db0e941d6cea537ef7c", size = 291772, upload-time = "2026-11-28T21:43:50.704Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7a/4a/66a92a52b38cd451a2dbe7fd8be0b73a343e4a3d2dd619e976eac8ca038c/invenio_pidbox-0.9.18-py3-none-any.whl", hash = "sha256:778d92e517cf9d0e82aa51aaa7435c0ce451f9923d0e8e2bc8171469beedd736", size = 253611, upload-time = "2026-11-28T21:29:42.644Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/22/632749aa5ec194758ef214abdbc9220786221251a8bd1d006735a78bcb3c/invenio_pidbox-0.9.19-py3-none-any.whl", hash = "sha256:62873599d34ff515249f5ba16598c4322b88d125ddbed73f5c40e3229049643a", size = 253814, upload-time = "2026-11-28T21:43:46.576Z" },
 ]
 
 [[package]]
@@ -2285,7 +2285,7 @@ requires-dist = [
     { name = "invenio-app-rdm", specifier = ">=14.0.7,<15.0" },
     { name = "invenio-logging" },
     { name = "invenio-oauthclient", git = "https://github.com/max-moser/invenio-oauthclient?branch=mm%2Fauthlib" },
-    { name = "invenio-pidbox", specifier = ">=0.9.18,<1" },
+    { name = "invenio-pidbox", specifier = ">=0.9.19,<1" },
     { name = "invenio-rdm-records", specifier = ">=32.3.3,<33" },
     { name = "invenio-s3", specifier = ">=3.0.2" },
     { name = "invenio-search", extras = ["opensearch2"], specifier = ">=3.1.2,<3.2.0" },
