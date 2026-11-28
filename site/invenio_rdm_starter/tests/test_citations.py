@@ -8,8 +8,10 @@ ROOT = Path(__file__).parents[3]
 def test_most_cited_sorts_the_record_searches():
     from invenio_rdm_starter import config
 
+    # An award by the works it funded first (invenio-pidbox 0.9.14+).
     assert config.RDM_SORT_OPTIONS["mostcited"]["fields"] == [
-        "-custom_fields.pidbox:citation_count"
+        "-custom_fields.pidbox:publication_count",
+        "-custom_fields.pidbox:citation_count",
     ]
     assert "mostcited" in config.RDM_SEARCH["sort"]
     assert "mostcited" in config.COMMUNITIES_RECORDS_SEARCH["sort"]
