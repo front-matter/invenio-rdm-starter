@@ -7,7 +7,9 @@
   The ISSN of a Starter Pack's journal (rs:issn), in the community header
   beside its website and type, as Rogue Scholar shows it: invenio-pidbox's
   header includes this. Linked to the journal's page of invenio-pidbox, its
-  works, while those pages are on (PIDBOX_CONTAINER_PROFILES).
+  works, while those pages are on (PIDBOX_CONTAINER_PROFILES). A blog's or
+  journal's community without an ISSN shows its DOI (rs:doi) instead, linked
+  to doi.org.
 #}
 {%- set issn = (community_ui.get("custom_fields") or {}).get("rs:issn") %}
 {%- if issn %}
@@ -19,4 +21,13 @@
       ISSN {{ issn }}
     {%- endif %}
   </div>
+{%- else %}
+  {%- set doi = (community_ui.get("custom_fields") or {}).get("rs:doi") %}
+  {%- set type = ((community_ui.get("metadata") or {}).get("type") or {}).get("id") %}
+  {%- if doi and type in ("blog", "journal") %}
+  <div class="inline-computer mt-5 rel-mr-1">
+    <i class="barcode icon" aria-hidden="true"></i>
+    <a href="https://doi.org/{{ doi }}" target="_blank" rel="noopener noreferrer">DOI {{ doi }}</a>
+  </div>
+  {%- endif %}
 {%- endif %}
