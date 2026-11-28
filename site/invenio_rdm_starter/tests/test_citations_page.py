@@ -41,10 +41,6 @@ def _app() -> Flask:
         "/records/<pid_value>/references",
         endpoint="invenio_rdm_starter.record_references",
     )
-    app.add_url_rule(
-        "/records/<pid_value>/publications",
-        endpoint="invenio_rdm_starter.record_publications",
-    )
     app.add_url_rule("/search", endpoint="invenio_search_ui.search")
     app.add_url_rule(
         "/communities/<pid_value>/records",
@@ -194,7 +190,7 @@ def test_the_record_page_shows_a_page_and_fetches_the_others():
 
     assert 'id="citations"' in template
     assert 'request.args.get("citations_page")' in template
-    assert "starter_citations_page(" in template
+    assert "starter_record_citations_page(" in template
     # The script swaps a page of either list in, by its data attributes.
     assert '"[data-" + kind + "-url]"' in template
     assert '"a[data-" + kind + "-page]"' in template
@@ -301,53 +297,75 @@ def test_the_record_page_pages_its_references():
         'starter_references_page(metadata.references, request.args.get("references_page"))'
         in template
     )
-    assert '["references", "citations", "publications"].forEach' in template
+    assert '["references", "citations"].forEach' in template
 
 
-def _render_publications(page: int, size: int = 25, doi="10.5555/award") -> str:
-    from invenio_rdm_starter.citations import publications_page
+AWARD = {
+    "pids": {"doi": {"identifier": "10.5555/award"}},
+    "metadata": {"resource_type": {"id": "award"}},
+}
+WORK = {
+    "pids": {"doi": {"identifier": "10.5555/cited"}},
+    "metadata": {"resource_type": {"id": "publication-article"}},
+}
 
+
+def test_an_award_s_citations_are_the_publications_it_funded(kept):
+    from invenio_rdm_starter.citations import record_citations_page
+
+    fake = kept(60)
     app = _app()
     with app.test_request_context():
-        return app.jinja_env.get_template(
-            "invenio_rdm_starter/publications.html"
-        ).render(
-            publications=publications_page(doi, page, size),
+        html = app.jinja_env.get_template("invenio_rdm_starter/citations.html").render(
+            citations=record_citations_page(AWARD, 2, 25),
             record_id="t5wk7-bsp06",
             community_slug=None,
         )
 
-
-def test_an_award_lists_its_publications_as_a_record_its_citations(kept):
-    fake = kept(60)
-
-    html = _render_publications(2)
-
     assert fake.read == [("publications", "10.5555/award", 2, 25)]
     assert "Work 26." in html and "Work 50." in html and "Work 51." not in html
     assert "26–50 of 60" in html
-    assert 'data-publications-url="/records/t5wk7-bsp06/publications"' in html
-    assert 'href="?publications_page=3#publications"' in html
+    # The citations' pager, route and all.
+    assert 'data-citations-url="/records/t5wk7-bsp06/citations"' in html
 
 
-@pytest.mark.parametrize(("doi", "count"), [(None, 0), ("", 0), ("10.5555/award", 3)])
-def test_the_publication_count_is_that_of_the_kept_publications(kept, doi, count):
-    from invenio_rdm_starter.citations import publication_count
+@pytest.mark.parametrize(
+    ("record", "count"),
+    [(AWARD, 3), (WORK, 3), ({}, 0), (None, 0), ({**AWARD, "pids": {}}, 0)],
+)
+def test_a_record_s_citation_count_an_award_s_publications(kept, record, count):
+    from invenio_rdm_starter.citations import record_citation_count
 
     kept(3)
 
-    assert publication_count(doi) == count
+    assert record_citation_count(record) == count
 
 
-def test_the_record_page_of_an_award_lists_its_publications():
-    template = (
+def test_a_work_s_citations_are_the_works_citing_it(kept):
+    from invenio_rdm_starter.citations import record_citations_page
+
+    fake = kept(3)
+    app = _app()
+    with app.app_context():
+        page = record_citations_page(WORK, 1, 25)
+
+    assert page["total"] == 3
+    assert fake.read == [("10.5555/cited", 1, 25)]
+
+
+def test_the_record_page_and_statistics_count_an_award_s_publications():
+    details = (
         ROOT / "templates/semantic-ui/invenio_app_rdm/records/details/details.html"
     ).read_text()
-    views = (ROOT / "site/invenio_rdm_starter/views.py").read_text()
+    stats = (
+        ROOT / "templates/semantic-ui/invenio_app_rdm/records/details/stats.html"
+    ).read_text()
+    count = (
+        ROOT / "assets/js/invenio_app_rdm/overridableRegistry/citationCount.js"
+    ).read_text()
 
-    assert 'id="publications"' in template
-    assert 'request.args.get("publications_page")' in template
-    # Only an award: no other record is asked for publications.
-    assert "starter_doi if starter_is_award else None" in template
-    assert '(metadata.resource_type or {}).get("id") == "award"' in template
-    assert '"/records/<pid_value>/publications"' in views
+    assert "starter_record_citations_page(" in details
+    assert "starter_record_citation_count(record_ui)" in details
+    assert "starter_record_citation_count(record_ui)" in stats
+    assert "publications" not in details
+    assert '"pidbox:publication_count"' in count

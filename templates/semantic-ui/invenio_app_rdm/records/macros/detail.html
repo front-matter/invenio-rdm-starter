@@ -221,9 +221,9 @@
 
 
 {% macro show_paged(kind, listing, url, community_slug=None, empty=None, label=None) %}
-  {#- One page of a list of a record's citations, references or publications,
-      with a pager: listing is invenio_rdm_starter.citations.citations_page,
-      references_page or publications_page, the page's entries and where they are. The record page
+  {#- One page of a list of a record's citations or references, with a pager:
+      listing is invenio_rdm_starter.citations.citations_page or
+      references_page, the page's entries and where they are. The record page
       renders the page its <kind>_page asks for, and the script of
       details.html swaps in the others from url?page=N without a reload;
       without the script, the pager's links load the record page at that
@@ -273,18 +273,6 @@
        community_slug,
        empty=_('These citations could not be read just now.'),
        label=_('Citations pages'),
-     ) }}
-{% endmacro %}
-
-
-{% macro show_publications(publications, record_id, community_slug=None) %}
-  {{ show_paged(
-       "publications",
-       publications,
-       url_for('invenio_rdm_starter.record_publications', pid_value=record_id),
-       community_slug,
-       empty=_('These publications could not be read just now.'),
-       label=_('Publications pages'),
      ) }}
 {% endmacro %}
 
