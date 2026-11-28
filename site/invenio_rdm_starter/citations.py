@@ -1,18 +1,21 @@
-"""A page of a record's citations or references, for the record page's pagers.
+"""A page of a record's citations, references or publications, for the record
+page's pagers.
 
-The works citing a record are kept by invenio-pidbox in ``pidbox_relations``,
-not in the record; its references are its own list, in its metadata
+The works citing a record, and the publications an award funded (the works
+whose funding names its grant, as the commonmeta store links them), are kept
+by invenio-pidbox in ``pidbox_relations``, not in the record; its references are its own list, in its metadata
 (``invenio_pidbox.graph``). The record page
 (templates/semantic-ui/invenio_app_rdm/records/details/details.html) shows
-each a page at a time (``STARTER_CITATIONS_PAGE_SIZE``): the citations newest
-first, the references in their order. Each work invenio-pidbox's Read works
+each a page at a time (``STARTER_CITATIONS_PAGE_SIZE``): the citations and the
+publications newest first, the references in their order. Each work invenio-pidbox's Read works
 job has read is rendered from its CSL JSON, in the instance's citation style
 and the reader's language; any other is shown by its DOI, or a reference by
 the text deposited for it.
 
 The first page, or the one its ``citations_page`` or ``references_page`` asks
 for, comes with the record page. Its pager fetches the others from
-``/records/<pid_value>/citations?page=N`` and ``.../references?page=N``: one
+``/records/<pid_value>/citations?page=N``, ``.../references?page=N`` and
+``.../publications?page=N``: one
 page as HTML, rendered by the same macro (``show_paged``), which replaces the
 one shown.
 """
@@ -29,6 +32,10 @@ from invenio_rdm_records.proxies import current_rdm_records_service
 
 TEMPLATE = "invenio_rdm_starter/citations.html"
 REFERENCES_TEMPLATE = "invenio_rdm_starter/references.html"
+PUBLICATIONS_TEMPLATE = "invenio_rdm_starter/publications.html"
+
+#: The resource type of the records that list the publications they funded.
+AWARD_TYPE = "award"
 
 log = structlog.get_logger().bind(service="citations")
 
@@ -78,6 +85,35 @@ def citations_page(
         if not entries:
             log.warning("citations page empty", doi=doi, page=page, total=total)
 
+    return {
+        "entries": entries,
+        "page": page,
+        "pages": pages,
+        "total": total,
+        "size": size,
+        "first": (page - 1) * size + 1,
+    }
+
+
+def publication_count(doi: str | None) -> int:
+    """How many works the award with ``doi`` funded."""
+    return graph.count_publications(doi) if doi else 0
+
+
+def publications_page(
+    doi: str | None, page: Any, size: int | None = None
+) -> dict[str, Any]:
+    """One page of the works an award funded, newest first, as for citations."""
+    size = size or current_app.config["STARTER_CITATIONS_PAGE_SIZE"]
+    total = publication_count(doi)
+    pages, page = _pages(total, page, size)
+    entries: list[dict[str, Any]] = []
+    if total:
+        entries, _total = graph.read_publications(
+            doi, page, size, locale=reader_locale()
+        )
+        if not entries:
+            log.warning("publications page empty", doi=doi, page=page, total=total)
     return {
         "entries": entries,
         "page": page,
@@ -139,6 +175,21 @@ def record_references(pid_value: str) -> tuple[str, int]:
         render_template(
             REFERENCES_TEMPLATE,
             references=references_page(references, request.args.get("page")),
+            record_id=item.id,
+            community_slug=default_community_slug(item._record),
+        ),
+        200,
+    )
+
+
+def record_publications(pid_value: str) -> tuple[str, int]:
+    """One page of the publications the published award funded, as HTML."""
+    item = current_rdm_records_service.read(g.identity, pid_value)
+    doi = ((item.data.get("pids") or {}).get("doi") or {}).get("identifier")
+    return (
+        render_template(
+            PUBLICATIONS_TEMPLATE,
+            publications=publications_page(doi, request.args.get("page")),
             record_id=item.id,
             community_slug=default_community_slug(item._record),
         ),

@@ -70,3 +70,12 @@ msgstr "Förderungen"
 
 msgid "View awards"
 msgstr "Förderungen anzeigen"
+
+msgid "Publications"
+msgstr "Publikationen"
+
+msgid "Publications pages"
+msgstr "Seiten der Publikationen"
+
+msgid "These publications could not be read just now."
+msgstr "Diese Publikationen konnten gerade nicht gelesen werden."

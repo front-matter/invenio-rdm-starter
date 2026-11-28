@@ -62,3 +62,12 @@ msgstr "Financiamentos"
 
 msgid "View awards"
 msgstr "Ver financiamentos"
+
+msgid "Publications"
+msgstr "Publicações"
+
+msgid "Publications pages"
+msgstr "Páginas de publicações"
+
+msgid "These publications could not be read just now."
+msgstr "Estas publicações não puderam ser lidas agora."

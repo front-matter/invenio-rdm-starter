@@ -14,7 +14,10 @@ from prometheus_flask_exporter.multiprocess import (
 from .citations import (
     citation_count,
     citations_page,
+    publication_count,
+    publications_page,
     record_citations,
+    record_publications,
     record_references,
     references_page,
 )
@@ -120,6 +123,8 @@ def create_blueprint(app):
     blueprint.add_app_template_global(citations_page, "starter_citations_page")
     blueprint.add_app_template_global(citation_count, "starter_citation_count")
     blueprint.add_app_template_global(references_page, "starter_references_page")
+    blueprint.add_app_template_global(publications_page, "starter_publications_page")
+    blueprint.add_app_template_global(publication_count, "starter_publication_count")
     blueprint.add_url_rule(
         "/records/<pid_value>/citations",
         endpoint="record_citations",
@@ -129,6 +134,11 @@ def create_blueprint(app):
         "/records/<pid_value>/references",
         endpoint="record_references",
         view_func=record_references,
+    )
+    blueprint.add_url_rule(
+        "/records/<pid_value>/publications",
+        endpoint="record_publications",
+        view_func=record_publications,
     )
 
     return blueprint

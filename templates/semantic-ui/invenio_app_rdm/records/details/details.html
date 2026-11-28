@@ -8,9 +8,12 @@
 #}
 
 
-{%- from "invenio_app_rdm/records/macros/detail.html" import show_section_custom_fields, show_references, show_citations, show_reference_page, show_add_titles,
+{%- from "invenio_app_rdm/records/macros/detail.html" import show_section_custom_fields, show_references, show_citations, show_publications, show_reference_page, show_add_titles,
 show_alternate_identifiers, show_related_identifiers, show_funding, show_dates %}
 
+{#- An award lists the publications it funded. #}
+{%- set starter_doi = record_ui.get("pids", {}).get("doi", {}).get("identifier") %}
+{%- set starter_is_award = (metadata.resource_type or {}).get("id") == "award" %}
 {% set hasContent = namespace(value=false) %}
 {% set hasContent.value = record_ui["ui"]["additional_titles"] or
                     metadata.identifiers or
@@ -18,7 +21,8 @@ show_alternate_identifiers, show_related_identifiers, show_funding, show_dates %
                     metadata.funding or
                     record_ui["ui"]["dates"] or
                     metadata.references or
-                    starter_citation_count(record_ui.get("pids", {}).get("doi", {}).get("identifier"))
+                    starter_citation_count(starter_doi) or
+                    (starter_is_award and starter_publication_count(starter_doi))
 %}
 
 {# Check if custom field has values if no other content #}
@@ -339,14 +343,36 @@ show_alternate_identifiers, show_related_identifiers, show_funding, show_dates %
     </div>
     <div class="ui divider"></div>
   {% endif %}
-  {% if metadata.references or starter_citations.total %}
+  {# The works an award funded, whose funding names its grant: kept by
+     invenio-pidbox as its citations are, and shown as they are
+     (invenio_rdm_starter.citations). #}
+  {%- set starter_publications = starter_publications_page(
+        starter_doi if starter_is_award else None,
+        request.args.get("publications_page"),
+      ) %}
+  {% if starter_publications.total %}
+    <div class="ui grid" id="publications">
+      <div class="sixteen wide mobile four wide tablet three wide computer column">
+        <h3 class="ui header">{{ _('Publications') }}</h3>
+      </div>
+      <div class="sixteen wide mobile twelve wide tablet thirteen wide computer column">
+        {{ show_publications(
+             starter_publications,
+             record_ui["id"],
+             community.slug if community else None,
+           ) }}
+      </div>
+    </div>
+    <div class="ui divider"></div>
+  {% endif %}
+  {% if metadata.references or starter_citations.total or starter_publications.total %}
     <script>
       // A page of citations or references swapped in place: the pager's links
       // fetch it from /records/<id>/<kind> and fall back to loading the page
       // on failure.
       (function () {
         if (!window.fetch) return;
-        ["references", "citations"].forEach(function (kind) {
+        ["references", "citations", "publications"].forEach(function (kind) {
           var section = document.getElementById(kind);
           if (!section) return;
           section.addEventListener("click", function (event) {
