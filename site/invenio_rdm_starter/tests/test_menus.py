@@ -259,4 +259,3 @@ def test_the_orcid_of_a_user_without_identities():
     with app.test_request_context("/"):
         login_user(User())
         assert user_orcid() is None
-

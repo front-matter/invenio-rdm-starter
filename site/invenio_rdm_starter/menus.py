@@ -121,7 +121,6 @@ def add_dashboard_to_user_menu() -> str | None:
     return DASHBOARD_MENU_ITEM
 
 
-
 def remove_menu_items(paths: tuple[str, ...] = REMOVED_MENU_ITEMS) -> list[str]:
     """Remove menu items by their path, and return the paths it removed.
 
