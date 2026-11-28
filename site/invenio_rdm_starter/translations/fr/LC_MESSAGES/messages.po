@@ -70,3 +70,6 @@ msgstr "Subventions"
 
 msgid "View awards"
 msgstr "Voir les subventions"
+
+msgid "Funded works"
+msgstr "Travaux financés"

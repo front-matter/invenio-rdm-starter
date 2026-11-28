@@ -62,3 +62,6 @@ msgstr "Financiamentos"
 
 msgid "View awards"
 msgstr "Ver financiamentos"
+
+msgid "Funded works"
+msgstr "Obras financiadas"

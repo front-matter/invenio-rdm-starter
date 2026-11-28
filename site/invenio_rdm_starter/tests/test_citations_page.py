@@ -368,4 +368,6 @@ def test_the_record_page_and_statistics_count_an_award_s_publications():
     assert "starter_record_citation_count(record_ui)" in details
     assert "starter_record_citation_count(record_ui)" in stats
     assert "publications" not in details
+    # Titled for what an award's are.
+    assert "_('Funded works') if (metadata.resource_type or {}).get(\"id\") == \"award\"" in details
     assert '"pidbox:publication_count"' in count

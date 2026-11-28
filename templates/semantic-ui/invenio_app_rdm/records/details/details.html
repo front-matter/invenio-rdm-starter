@@ -327,7 +327,8 @@ show_alternate_identifiers, show_related_identifiers, show_funding, show_dates %
   {% if starter_citations.total %}
     <div class="ui grid" id="citations">
       <div class="sixteen wide mobile four wide tablet three wide computer column">
-        <h3 class="ui header">{{ _('Citations') }}</h3>
+        {#- An award's are the works it funded. #}
+        <h3 class="ui header">{{ _('Funded works') if (metadata.resource_type or {}).get("id") == "award" else _('Citations') }}</h3>
       </div>
       <div class="sixteen wide mobile twelve wide tablet thirteen wide computer column">
         {{ show_citations(
