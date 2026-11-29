@@ -189,7 +189,9 @@
                 out. #}
             {%- set q = 'doi:' ~ id ~ '^5 references:' ~ id ~ ' citations:' ~ id -%}
             {%- if community_slug -%}
-              {%- set search_url = url_for('invenio_app_rdm_communities.communities_detail', pid_value=community_slug, q=q) -%}
+              {#- A funder's community opens with its awards: the link asks
+                  for its works (starter_works_filter). #}
+              {%- set search_url = url_for('invenio_app_rdm_communities.communities_detail', pid_value=community_slug, q=q, f=starter_works_filter(community_slug)) -%}
             {%- else -%}
               {%- set search_url = url_for('invenio_search_ui.search', q=q) -%}
             {%- endif -%}

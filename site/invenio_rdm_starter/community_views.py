@@ -29,7 +29,8 @@ from __future__ import annotations
 from copy import copy, deepcopy
 from typing import Any, ClassVar
 
-from flask import Flask
+import structlog
+from flask import Flask, g
 from invenio_rdm_records.services.config import (
     RDMCommunityRecordSearchOptions,
     RDMSearchOptions,
@@ -37,6 +38,8 @@ from invenio_rdm_records.services.config import (
 from invenio_records_resources.services.records.facets import TermsFacet
 from invenio_records_resources.services.records.params import FacetsParam
 from invenio_records_resources.services.records.params.base import ParamInterpreter
+
+log = structlog.get_logger().bind(service="community_views")
 
 #: The community types whose records search has the awards switch.
 TYPES_WITH_AWARDS_TOGGLE = ("funder", "organization")
@@ -197,9 +200,45 @@ def community_search_config(
     return config
 
 
+def works_filter(slug: str | None) -> str | None:
+    """The filter a link to works in the community ``slug`` takes, or None.
+
+    A record page's references and citations link to a search for the work
+    around a DOI, in the record's community. A funder's community opens with
+    its awards (:func:`awards_filter`), so the works aren't found unless the
+    link asks for them: ``awards:exclude``, which the URL's filters put in
+    place of those the page opens with. A community without the switch takes
+    none. Looked up once per request and community, with the system's
+    identity: only its type is read.
+    """
+    if not slug:
+        return None
+    cache = g.setdefault("starter_works_filters", {})
+    if slug not in cache:
+        cache[slug] = _works_filter(slug)
+    return cache[slug]
+
+
+def _works_filter(slug: str) -> str | None:
+    """:func:`works_filter`, read from the communities service."""
+    from invenio_access.permissions import system_identity
+    from invenio_communities.proxies import current_communities
+
+    try:
+        community = current_communities.service.read(system_identity, slug)
+    except Exception:  # whatever the lookup raises: the link as it was, logged
+        log.warning("community_not_read", slug=slug, exc_info=True)
+        return None
+    if not awards_toggle(community.to_dict()):
+        return None
+    return f"{AWARDS_PARAM}:{EXCLUDE}"
+
+
 def finalize_app(app: Flask) -> None:
-    """Make ``starter_awards_toggle``, ``starter_awards_filter`` and
-    ``starter_community_search_config`` template globals."""
+    """Make ``starter_awards_toggle``, ``starter_awards_filter``,
+    ``starter_community_search_config`` and ``starter_works_filter`` template
+    globals."""
     app.add_template_global(awards_toggle, "starter_awards_toggle")
     app.add_template_global(awards_filter, "starter_awards_filter")
     app.add_template_global(community_search_config, "starter_community_search_config")
+    app.add_template_global(works_filter, "starter_works_filter")

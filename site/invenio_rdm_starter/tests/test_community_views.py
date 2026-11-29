@@ -305,3 +305,56 @@ def test_the_author_facets_are_titled_for_the_awards_contributors(name, title):
     from invenio_rdm_starter import config
 
     assert config.RDM_FACETS[name]["ui"]["awardsTitle"] == title
+
+
+class FakeCommunities:
+    """invenio-communities' service, reading communities by slug."""
+
+    def __init__(self, communities):
+        self.communities = {c["slug"]: c for c in communities}
+        self.read: list[str] = []
+
+    def service_read(self, identity, slug):
+        self.read.append(slug)
+        if slug not in self.communities:
+            raise LookupError(slug)
+        community = self.communities[slug]
+        return type("Item", (), {"to_dict": lambda self: community})()
+
+
+@pytest.fixture()
+def communities(monkeypatch):
+    import invenio_communities.proxies
+
+    fake = FakeCommunities([WELLCOME, MHH, JOSS])
+    monkeypatch.setattr(
+        invenio_communities.proxies,
+        "current_communities",
+        type("Ext", (), {"service": type("S", (), {"read": fake.service_read})()})(),
+    )
+    return fake
+
+
+@pytest.mark.parametrize(
+    ("slug", "expected"),
+    [
+        ("wellcome", "awards:exclude"),
+        ("mhh", "awards:exclude"),
+        ("joss", None),
+        ("missing", None),
+        (None, None),
+    ],
+)
+def test_a_link_to_works_asks_for_them_where_the_awards_switch_is(
+    communities, slug, expected
+):
+    with Flask(__name__).test_request_context():
+        assert community_views.works_filter(slug) == expected
+
+
+def test_a_community_is_read_once_a_request(communities):
+    with Flask(__name__).test_request_context():
+        community_views.works_filter("wellcome")
+        community_views.works_filter("wellcome")
+
+    assert communities.read == ["wellcome"]

@@ -33,6 +33,10 @@ def _app() -> Flask:
     app.jinja_env.filters["pid_url"] = lambda value, scheme=None: (
         f"https://doi.org/{value}"
     )
+    # A funder's community, which opens with its awards, and a journal's.
+    app.jinja_env.globals["starter_works_filter"] = lambda slug: (
+        "awards:exclude" if slug == "wellcome" else None
+    )
     app.add_url_rule(
         "/records/<pid_value>/citations",
         endpoint="invenio_rdm_starter.record_citations",
@@ -110,14 +114,52 @@ def kept(monkeypatch):
     return _keep
 
 
-def _render(page: int, size: int = 25, doi: str = "10.5555/cited") -> str:
+def _render(
+    page: int,
+    size: int = 25,
+    doi: str = "10.5555/cited",
+    community_slug: str | None = None,
+) -> str:
     app = _app()
     with app.test_request_context():
         return app.jinja_env.get_template("invenio_rdm_starter/citations.html").render(
             citations=citations_page(doi, page, size),
             record_id="t5wk7-bsp06",
-            community_slug=None,
+            community_slug=community_slug,
         )
+
+
+@pytest.mark.parametrize(
+    ("community_slug", "expected"),
+    [
+        # A funder's community opens with its awards: the link asks for works.
+        (
+            "wellcome",
+            (
+                'href="/communities/wellcome/records?q=doi:10.5555/1%5E5'
+                '+references:10.5555/1+citations:10.5555/1&amp;f=awards:exclude"'
+            ),
+        ),
+        (
+            "joss",
+            (
+                'href="/communities/joss/records?q=doi:10.5555/1%5E5'
+                '+references:10.5555/1+citations:10.5555/1"'
+            ),
+        ),
+        (
+            None,
+            (
+                'href="/search?q=doi:10.5555/1%5E5'
+                '+references:10.5555/1+citations:10.5555/1"'
+            ),
+        ),
+    ],
+)
+def test_a_citation_searches_the_works_around_it(kept, community_slug, expected):
+    kept(1)
+
+    assert expected in _render(1, community_slug=community_slug)
 
 
 @pytest.mark.parametrize(
@@ -369,5 +411,8 @@ def test_the_record_page_and_statistics_count_an_award_s_publications():
     assert "starter_record_citation_count(record_ui)" in stats
     assert "publications" not in details
     # Titled for what an award's are.
-    assert "_('Funded works') if (metadata.resource_type or {}).get(\"id\") == \"award\"" in details
+    assert (
+        '_(\'Funded works\') if (metadata.resource_type or {}).get("id") == "award"'
+        in details
+    )
     assert '"pidbox:publication_count"' in count
