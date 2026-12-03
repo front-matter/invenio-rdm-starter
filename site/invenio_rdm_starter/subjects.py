@@ -72,6 +72,38 @@ def openalex_subject(query: str | None, read: Any = None) -> dict[str, Any] | No
     return {"id": id_, "name": name, "kind": KINDS[kind_of(id_)]}
 
 
+class SubjectLabels:
+    """Facet labels for OpenAlex subject IDs: their names in the subjects
+    vocabulary. An ID the vocabulary doesn't have is labelled with itself.
+    ``read(ids)`` returns the vocabulary's entries (for tests).
+    """
+
+    def __init__(self, read: Any = None) -> None:
+        """Read the entries with ``read``, or from the subjects service."""
+        self.read = read
+
+    def __call__(self, ids: list[str]) -> dict[str, str]:
+        """Return the label of each of ``ids``."""
+        if not ids:
+            return {}
+        try:
+            entries = (self.read or _read_subjects)(list(ids))
+        except Exception as error:  # noqa: BLE001 - the facet shows the IDs
+            log.warning("subjects_not_read", error=str(error))
+            entries = []
+        names = {e.get("id"): e.get("subject") for e in entries}
+        return {id_: names.get(id_) or id_ for id_ in ids}
+
+
+def _read_subjects(ids: list[str]) -> list[dict[str, Any]]:
+    """The subjects vocabulary's entries for ``ids``."""
+    from invenio_access.permissions import system_identity
+    from invenio_records_resources.proxies import current_service_registry
+
+    service = current_service_registry.get("subjects")
+    return list(service.read_many(system_identity, ids, fields=["id", "subject"]).hits)
+
+
 def _read_subject(id_: str) -> dict[str, Any]:
     """The subjects vocabulary's entry for ``id_``."""
     from invenio_access.permissions import system_identity

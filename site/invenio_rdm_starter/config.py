@@ -46,6 +46,7 @@ from invenio_rdm_starter.permissions import (
     StarterRecordPermissionPolicy,
 )
 from invenio_rdm_starter.queryparser import word_communities, word_doi
+from invenio_rdm_starter.subjects import SubjectLabels
 from invenio_rdm_starter.oidc import (
     GitHubRemoteApp,
     OAuthClientRemoteApp,
@@ -788,6 +789,20 @@ RDM_FACETS = {
     # The records cited at all ("Cited"), by the mark invenio-pidbox writes
     # into the search document beside the citation count.
     "citations": pidbox_fields.CITED_FACET,
+    # The OpenAlex field of a record, which commonmeta adds beside its
+    # subfield: the 26 fields, among the record's subject IDs.
+    "fields": {
+        "facet": TermsFacet(
+            field="metadata.subjects.id",
+            label=_("Fields"),
+            value_labels=SubjectLabels(),
+            include=r"https://openalex\.org/fields/[0-9]+",
+            size=26,
+        ),
+        "ui": {
+            "field": "metadata.subjects.id",
+        },
+    },
     "content": {
         # The records with a PDF among their files, which invenio-pidbox's
         # Attach PDFs job adds, and those with a ZIP, the software archives
@@ -806,9 +821,9 @@ RDM_FACETS = {
 }
 """InvenioRDM's facets, extended rather than copied, so that the facets a
 release adds arrive with it, InvenioRDM v14's publication date facet among
-them. The Starter adds facets for affiliations, funders, author identifiers,
-licenses, related works, references, citations and content (records with a
-PDF or a ZIP)."""
+them. The Starter adds facets for OpenAlex fields, affiliations, funders,
+author identifiers, licenses, related works, references, citations and content
+(records with a PDF or a ZIP)."""
 
 RDM_SEARCH = {
     # Supported values from RDM_FACETS
@@ -816,6 +831,7 @@ RDM_SEARCH = {
         "language",
         "resource_type",
         "publication_date",
+        "fields",
         "subject",
         "funders",
         "affiliations",
@@ -885,6 +901,7 @@ RDM_SEARCH_DRAFTS = {
         "language",
         "resource_type",
         "publication_date",
+        "fields",
         "subject",
         "funders",
         "affiliations",

@@ -95,3 +95,32 @@ def test_the_template_global_is_registered_and_used():
     assert "invenio_pidbox/records_metrics.html" in template
     assert "InvenioAppRdm.Search" in template
 
+
+def test_the_fields_facet_counts_the_openalex_fields():
+    from invenio_rdm_starter import config
+
+    facet = config.RDM_FACETS["fields"]["facet"]
+    assert facet.get_aggregation().to_dict() == {
+        "terms": {
+            "field": "metadata.subjects.id",
+            "include": r"https://openalex\.org/fields/[0-9]+",
+            "size": 26,
+        }
+    }
+    assert facet.add_filter(["https://openalex.org/fields/17"]).to_dict() == {
+        "terms": {"metadata.subjects.id": ["https://openalex.org/fields/17"]}
+    }
+    for search in (config.RDM_SEARCH, config.RDM_SEARCH_DRAFTS):
+        assert search["facets"].index("fields") < search["facets"].index("subject")
+
+
+def test_a_field_is_labelled_with_its_name():
+    entries = [{"id": "https://openalex.org/fields/17", "subject": "Computer Science"}]
+    labels = subjects.SubjectLabels(read=lambda ids: entries)(
+        ["https://openalex.org/fields/17", "https://openalex.org/fields/99"]
+    )
+
+    assert labels == {
+        "https://openalex.org/fields/17": "Computer Science",
+        "https://openalex.org/fields/99": "https://openalex.org/fields/99",
+    }
