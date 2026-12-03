@@ -5,8 +5,15 @@
 
   InvenioRDM's record search, with a header above a search for one OpenAlex
   subject (a domain, field, subfield or topic, as a record's subjects link
-  to): the subject's name, its kind and its OpenAlex ID, in the grey band a
-  community's pages have (invenio_rdm_starter.subjects).
+  to), laid out as a community's header (invenio_communities/details/
+  header.html), without a logo: the subject's name linking to this search,
+  its kind as the community's type and its OpenAlex ID as the community's
+  website (invenio_rdm_starter.subjects).
+
+  Below the header, the subject's metrics, as a community's pages have them:
+  invenio-pidbox's cards, with the first column of
+  PIDBOX_COMMUNITY_METRICS_COLUMN, counting the subject's records through
+  the records API and linking to searches within them.
 #}
 {%- set title = _("Search results") %}
 {%- extends config.BASE_TEMPLATE %}
@@ -19,17 +26,36 @@
 {%- block page_body %}
 {%- set subject = starter_openalex_subject(request.args.get("q")) %}
 {%- if subject %}
-<div class="ui fluid container page-subheader-outer compact ml-0-mobile mr-0-mobile starter-subject-header">
-  <div class="ui container page-subheader">
-    <div class="page-subheader-element">
-      <div class="ui header">
-        <span class="ui small header">{{ subject.name or subject.id }}</span>
-        <div class="sub header">
-          {{ subject.kind }} ·
-          <a href="{{ subject.id }}" target="_blank" rel="noopener noreferrer">{{ subject.id }}</a>
+<div class="ui container fluid page-subheader-outer rel-pt-2 ml-0-mobile mr-0-mobile starter-subject-header">
+  <div class="ui container relaxed grid page-subheader mr-0-mobile ml-0-mobile">
+    <div class="row">
+      <div class="sixteen wide column">
+        <div class="community-header flex align-items-center column-mobile align-items-start-mobile">
+          <div>
+            <div class="flex align-items-center mb-5">
+              <div class="ui small header">
+                <a href="/search?q={{ request.args.get('q') | urlencode }}" class="ui small header">{{ subject.name or subject.id }}</a>
+              </div>
+            </div>
+            <div>
+              <div class="inline-computer mt-5 rel-mr-1">
+                <i class="tag icon" aria-hidden="true"></i>
+                <span class="label label-keyword">{{ subject.kind }}</span>
+              </div>
+              <div class="inline-computer mt-5 rel-mr-1">
+                <i class="linkify icon" aria-hidden="true"></i>
+                <a href="{{ subject.id }}" target="_blank" rel="noopener noreferrer">{{ subject.id }}</a>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
+    {%- if config.PIDBOX_COMMUNITY_METRICS %}
+    {%- with metrics_id="subject-metrics", metrics_api="/api/records", metrics_search="/search", metrics_query='metadata.subjects.id:"' ~ subject.id ~ '"', metrics_column=pidbox_metrics_column(config.PIDBOX_COMMUNITY_METRICS_COLUMN) %}
+      {%- include "invenio_pidbox/records_metrics.html" %}
+    {%- endwith %}
+    {%- endif %}
   </div>
 </div>
 {%- endif %}

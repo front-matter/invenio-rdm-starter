@@ -89,4 +89,9 @@ def test_the_template_global_is_registered_and_used():
     )
     assert 'starter_openalex_subject(request.args.get("q"))' in template
     assert "page-subheader-outer" in template
+    # The subject's metrics, counted by its ID, as a community's pages have them.
+    assert 'metrics_id="subject-metrics"' in template
+    assert "metrics_query='metadata.subjects.id:\"' ~ subject.id" in template
+    assert "invenio_pidbox/records_metrics.html" in template
     assert "InvenioAppRdm.Search" in template
+
