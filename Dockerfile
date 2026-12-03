@@ -1,4 +1,10 @@
-FROM python:3.14-trixie AS builder
+# Python is pinned to 3.14.9 in both stages: the 3.14.10 images (2026-11-24)
+# break `uv venv` when built for linux/amd64 on an arm64 Mac. Under the amd64
+# emulation uv cannot exec the image's python ("Exec format error (os error
+# 8)"), though a shell can; uv 0.13.2 through 0.13.12 alike, and a native arm64
+# build is fine. Unpin once a 3.14 image or Docker Desktop's emulation works
+# again: `docker build --platform linux/amd64` of the builder stage tells.
+FROM python:3.14.9-trixie AS builder
 
 LABEL maintainer="Front Matter <info@front-matter.de>"
 LABEL org.opencontainers.image.source="https://github.com/front-matter/invenio-rdm-starter"
@@ -43,7 +49,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     npm install -g pnpm@10.34.5
 
 # Install uv and activate virtualenv
-COPY --from=ghcr.io/astral-sh/uv:0.12.1 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.13.2 /uv /uvx /bin/
 RUN uv venv /opt/invenio/.venv
 
 WORKDIR /opt/invenio
@@ -97,7 +103,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     find node_modules -name tsconfig.json -not -path '*/@tsconfig/*' -delete && \
     pnpm run build
 
-FROM python:3.14-slim-trixie AS runtime
+FROM python:3.14.9-slim-trixie AS runtime
 
 ENV LANG=en_US.UTF-8 \
     LANGUAGE=en_US:en \
