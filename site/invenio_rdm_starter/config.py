@@ -34,7 +34,7 @@ from invenio_records_resources.services.records.facets.facets import (
 # invenio-oauthclient comes from the max-moser/invenio-oauthclient mm/authlib
 # branch, a rewrite on authlib, as for Rogue Scholar. See the Authentication
 # section.
-from invenio_oauthclient.views.views import auto_redirect_login
+from invenio_oauthclient.views.ui import auto_redirect_login
 from invenio_rdm_starter import custom_fields
 from invenio_rdm_starter.community_views import (
     AwardsTermsFacet,

@@ -2099,7 +2099,7 @@ wheels = [
 [[package]]
 name = "invenio-oauthclient"
 version = "8.9.10"
-source = { git = "https://github.com/max-moser/invenio-oauthclient?branch=mm%2Fauthlib#e9bfe0fbc0673baff0607d540000b0b8bf514171" }
+source = { git = "https://github.com/max-moser/invenio-oauthclient?branch=mm%2Fauthlib#af371ce2767b3a4d463eda4b595c492d4a82af45" }
 dependencies = [
     { name = "authlib" },
     { name = "blinker" },
