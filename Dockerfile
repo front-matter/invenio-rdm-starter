@@ -155,13 +155,17 @@ COPY --chown=1000:0 ./invenio.cfg ${INVENIO_INSTANCE_PATH}/invenio.cfg
 COPY --chown=1000:0 ./gunicorn.conf.py ${INVENIO_INSTANCE_PATH}/
 RUN mkdir -p /tmp/prometheus_multiproc && chown 1000:0 /tmp/prometheus_multiproc
 
+# Copy maintenance scripts, run with `invenio shell scripts/<name>.py`
+COPY --chown=1000:0 ./scripts ${INVENIO_INSTANCE_PATH}/scripts/
+
 # Copy entrypoint script and set permissions
 COPY --chown=1000:0 --chmod=755 ./entrypoint.sh /opt/invenio/.venv/bin/entrypoint.sh
 
 # The instance path, not /opt/invenio/src: nothing creates that directory, so
 # the WORKDIR instruction made it — owned by root, while the process runs as
 # uid 1000. It was an empty cwd nothing could write to. The instance path is
-# owned by the invenio user.
+# owned by the invenio user, so a maintenance script can write a relative path,
+# and `scripts/<name>.py` resolves as typed from the checkout.
 WORKDIR ${INVENIO_INSTANCE_PATH}
 USER invenio
 EXPOSE 5000
