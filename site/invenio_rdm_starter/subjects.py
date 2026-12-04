@@ -16,10 +16,12 @@ through the ``invenio_base.finalize_app`` entry point
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 import structlog
-from flask import Flask
+import yaml
+from flask import Flask, current_app
 from invenio_i18n import lazy_gettext as _
 from invenio_records_resources.services.records.facets import NestedTermsFacet
 from invenio_search.engine import dsl
@@ -77,24 +79,71 @@ def openalex_subject(query: str | None, read: Any = None) -> dict[str, Any] | No
 class SubjectLabels:
     """Facet labels for OpenAlex subject IDs: their names in the subjects
     vocabulary. An ID the vocabulary doesn't have is labelled with itself.
-    ``read(ids)`` returns the vocabulary's entries (for tests).
+
+    The names of the domains, fields and subfields come from the vocabulary's
+    YAML files, which the instance loads the vocabulary from (``names``), read
+    once; any other ID's from the subjects service (``read(ids)``, for
+    tests). The search index alone isn't relied on: a facet labelled from it
+    shows the IDs while it doesn't find them.
     """
 
-    def __init__(self, read: Any = None) -> None:
-        """Read the entries with ``read``, or from the subjects service."""
+    def __init__(self, read: Any = None, names: Any = None) -> None:
+        """Read the names with ``names``, the entries with ``read``."""
         self.read = read
+        self.names = names
 
     def __call__(self, ids: list[str]) -> dict[str, str]:
         """Return the label of each of ``ids``."""
         if not ids:
             return {}
-        try:
-            entries = (self.read or _read_subjects)(list(ids))
-        except Exception as error:  # noqa: BLE001 - the facet shows the IDs
-            log.warning("subjects_not_read", error=str(error))
-            entries = []
-        names = {e.get("id"): e.get("subject") for e in entries}
+        names = dict((self.names or _file_names)())
+        missing = [id_ for id_ in ids if id_ not in names]
+        if missing:
+            try:
+                entries = (self.read or _read_subjects)(missing)
+            except Exception as error:  # noqa: BLE001 - the facet shows the IDs
+                log.warning("subjects_not_read", error=str(error))
+                entries = []
+            names.update({e.get("id"): e.get("subject") for e in entries})
         return {id_: names.get(id_) or id_ for id_ in ids}
+
+
+#: The vocabulary files with the subjects the facet labels.
+NAME_FILES = (
+    "subjects_openalex_domains.yaml",
+    "subjects_openalex_fields.yaml",
+    "subjects_openalex_subfields.yaml",
+)
+
+_names: dict[str, str] | None = None
+
+
+def load_names(directory: Path) -> dict[str, str]:
+    """The name of each subject in the vocabulary files in ``directory``."""
+    names: dict[str, str] = {}
+    for filename in NAME_FILES:
+        path = directory / filename
+        try:
+            entries = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+        except (OSError, yaml.YAMLError) as error:
+            log.warning("subject_names_not_read", path=str(path), error=str(error))
+            continue
+        names.update(
+            {
+                entry["id"]: entry["subject"]
+                for entry in entries
+                if entry.get("id") and entry.get("subject")
+            }
+        )
+    return names
+
+
+def _file_names() -> dict[str, str]:
+    """The names in the instance's vocabulary files, read once."""
+    global _names
+    if _names is None:
+        _names = load_names(Path(current_app.instance_path) / "app_data/vocabularies")
+    return _names
 
 
 #: The IDs of OpenAlex fields and subfields, before their codes.

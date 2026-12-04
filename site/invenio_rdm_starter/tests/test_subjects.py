@@ -7,6 +7,7 @@ import pytest
 from invenio_rdm_starter import subjects
 
 FIELD17 = "https://openalex.org/fields/17"
+ROOT = Path(__file__).parents[3]
 TEMPLATE = (
     Path(__file__).parents[3]
     / "templates/semantic-ui/invenio_app_rdm/records/search.html"
@@ -253,7 +254,7 @@ def test_the_subjects_facet_shows_a_fields_own_subfields(monkeypatch):
 
 def test_a_field_is_labelled_with_its_name():
     entries = [{"id": "https://openalex.org/fields/17", "subject": "Computer Science"}]
-    labels = subjects.SubjectLabels(read=lambda ids: entries)(
+    labels = subjects.SubjectLabels(read=lambda ids: entries, names=dict)(
         ["https://openalex.org/fields/17", "https://openalex.org/fields/99"]
     )
 
@@ -261,3 +262,22 @@ def test_a_field_is_labelled_with_its_name():
         "https://openalex.org/fields/17": "Computer Science",
         "https://openalex.org/fields/99": "https://openalex.org/fields/99",
     }
+
+
+def test_fields_and_subfields_are_labelled_from_the_vocabulary_files():
+    read = []
+    names = subjects.load_names(ROOT / "app_data/vocabularies")
+    labels = subjects.SubjectLabels(
+        read=lambda ids: read.extend(ids) or [], names=lambda: names
+    )(["https://openalex.org/fields/17", "https://openalex.org/subfields/1710"])
+
+    assert labels == {
+        "https://openalex.org/fields/17": "Computer Science",
+        "https://openalex.org/subfields/1710": "Information Systems",
+    }
+    # Nothing is left to read from the search index.
+    assert read == []
+
+
+def test_a_missing_vocabulary_file_leaves_the_names_out(tmp_path):
+    assert subjects.load_names(tmp_path) == {}
