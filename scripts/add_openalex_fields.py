@@ -59,9 +59,15 @@ def with_fields(subjects: list[dict]) -> list[dict]:
     return result
 
 
-def candidates(limit: int | None):
-    """The id of each record with a field missing."""
-    found = 0
+def candidates(limit: int | None) -> list[str]:
+    """The id of each record with a field missing, all collected up front.
+
+    The scan's scroll is kept open only minutes between pages, and changing a
+    page of records one by one takes longer: a scan read alongside the changes
+    fails with "No search context found". So the ids are read first, then the
+    records changed.
+    """
+    found = []
     # The records with at least one OpenAlex subfield.
     with_subfield = dsl.Q("prefix", **{"metadata.subjects.id": SUBFIELD})
     for hit in service.scan(system_identity, extra_filter=with_subfield):
@@ -69,17 +75,19 @@ def candidates(limit: int | None):
         ids = [s.get("id") for s in subjects]
         if len(with_fields([{"id": i} for i in ids])) == len(ids):
             continue
-        yield hit["id"]
-        found += 1
-        if limit and found >= limit:
-            return
+        found.append(hit["id"])
+        if limit and len(found) >= limit:
+            break
+    return found
 
 
 apply = os.environ.get("APPLY") == "1"
 limit = int(os.environ["LIMIT"]) if os.environ.get("LIMIT") else None
 counts = {"changed": 0, "would_change": 0, "draft_open": 0, "failed": 0}
 
-for recid in candidates(limit):
+recids = candidates(limit)
+print(f"{len(recids)} records with a field missing")
+for recid in recids:
     try:
         record = RDMRecord.pid.resolve(recid)
         stored = list(record.metadata.get("subjects", []))
