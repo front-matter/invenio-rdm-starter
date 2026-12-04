@@ -12,9 +12,10 @@
 # - Web application: Gunicorn (exposed port: none)
 # - Background tasks: Celery workers, one for the default queue and the beat
 #   schedule, one for the low priority queue the jobs run on
-# - DB: (PostgresSQL) (exposed port: 5432)
+# - DB and search: PostgreSQL with pg_search (ParadeDB) (exposed port: 5432)
 # - Cache and message queue: Redis (exposed port: 6379)
-# - Search platform: (OpenSearch) (exposed ports: 9200, 9300)
+# - Search platform: OpenSearch (exposed ports: 9200, 9600), only with
+#   INVENIO_SEARCH_BACKEND=opensearch and `docker compose --profile opensearch`
 
 # Envy configuration (https://github.com/front-matter/envy). The x-set-*
 # blocks group the environment variables and are merged into the services.
@@ -45,6 +46,12 @@ x-set-base:
   INVENIO_SQLALCHEMY_DATABASE_URI: ${INVENIO_SQLALCHEMY_DATABASE_URI:-postgresql+psycopg2://postgres:postgres@db/inveniordm}
 
   # Invenio-Search
+  # Search backend: "paradedb" serves search from PostgreSQL with pg_search
+  # (the db service); "opensearch" uses the search service (profile
+  # "opensearch").
+  INVENIO_SEARCH_BACKEND: ${INVENIO_SEARCH_BACKEND:-paradedb}
+  # Database of the search tables; empty: the application database.
+  INVENIO_SEARCH_PARADEDB_DATABASE_URI: ${INVENIO_SEARCH_PARADEDB_DATABASE_URI:-}
   INVENIO_SEARCH_HOSTS: ${INVENIO_SEARCH_HOSTS:-['search:9200']}
   # Prefix of the search indices, so that instances can share a cluster.
   INVENIO_SEARCH_INDEX_PREFIX: ${INVENIO_SEARCH_INDEX_PREFIX:-invenio-rdm-}
@@ -371,7 +378,8 @@ services:
       timeout: 3s
       retries: 5
   db:
-    image: postgres:17.4-bookworm
+    # PostgreSQL 17 with the pg_search extension (installed in POSTGRES_DB)
+    image: ${POSTGRES_IMAGE:-paradedb/paradedb:0.27.1-pg17}
     restart: "unless-stopped"
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
@@ -388,6 +396,7 @@ services:
       retries: 5
   search:
     image: opensearchproject/opensearch:2.19.7
+    profiles: ["opensearch"]
     restart: "unless-stopped"
     volumes:
       - ./log4j2.properties:/usr/share/opensearch/config/log4j2.properties:ro

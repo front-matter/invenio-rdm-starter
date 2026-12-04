@@ -2254,6 +2254,7 @@ dependencies = [
     { name = "invenio-rdm-records" },
     { name = "invenio-s3" },
     { name = "invenio-search", extra = ["opensearch2"] },
+    { name = "invenio-search-paradedb" },
     { name = "prometheus-flask-exporter" },
     { name = "sentry-sdk", extra = ["flask"] },
     { name = "setuptools" },
@@ -2288,7 +2289,8 @@ requires-dist = [
     { name = "invenio-pidbox", specifier = ">=0.9.21,<1" },
     { name = "invenio-rdm-records", specifier = ">=32.3.3,<33" },
     { name = "invenio-s3", specifier = ">=3.0.2" },
-    { name = "invenio-search", extras = ["opensearch2"], specifier = ">=3.1.2,<3.2.0" },
+    { name = "invenio-search", extras = ["opensearch2"], git = "https://github.com/front-matter/invenio-search?branch=feat%2Fsearch-backends" },
+    { name = "invenio-search-paradedb", git = "https://github.com/front-matter/invenio-search-paradedb?branch=main" },
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9.7.0" },
     { name = "prometheus-flask-exporter", specifier = ">=0.23.1" },
     { name = "sentry-sdk", extras = ["flask"], specifier = ">=2.0,<3" },
@@ -2464,20 +2466,27 @@ wheels = [
 [[package]]
 name = "invenio-search"
 version = "3.1.3"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/front-matter/invenio-search?branch=feat%2Fsearch-backends#dbe75146b2b2db9527699298b0ce5ec62b24bb11" }
 dependencies = [
     { name = "dictdiffer" },
     { name = "invenio-base" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/c9/55/d71c905eaa1c3eb67fe442116d6947d89f28d3c8407cfa13ff8d197dbbb0/invenio_search-3.1.3.tar.gz", hash = "sha256:ceb6957d3590d5081a9028901d1335bbbd4eaadc0bbfb66b45715b8a84398f86", size = 19526, upload-time = "2026-07-16T13:31:47.111Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/69/51af2cc8fd85204bbf314b925481abde804354adb77ce6ef4b04541ee032/invenio_search-3.1.3-py3-none-any.whl", hash = "sha256:590b2e5be4b664008bde38072e9875eb1ab130539752963f302adfd4deaf782e", size = 23657, upload-time = "2026-07-16T13:31:46.079Z" },
 ]
 
 [package.optional-dependencies]
 opensearch2 = [
     { name = "opensearch-dsl" },
     { name = "opensearch-py" },
+]
+
+[[package]]
+name = "invenio-search-paradedb"
+version = "0.1.0"
+source = { git = "https://github.com/front-matter/invenio-search-paradedb?branch=main#de2d3f123601233f953cdb4e5bfc69e33a5c6170" }
+dependencies = [
+    { name = "invenio-base" },
+    { name = "invenio-db", extra = ["postgresql"] },
+    { name = "invenio-search", extra = ["opensearch2"] },
+    { name = "luqum" },
 ]
 
 [[package]]
