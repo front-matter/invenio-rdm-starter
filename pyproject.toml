@@ -11,6 +11,9 @@ license = "MIT"
 dependencies = [
     "invenio-app-rdm>=14.0.7,<15.0",
     "invenio-search[opensearch2]>=3.1.2,<3.2.0",
+    # Search served by PostgreSQL with pg_search (ParadeDB) instead of
+    # OpenSearch (SEARCH_BACKEND = "paradedb").
+    "invenio-search-paradedb>=0.1.0",
     "invenio-s3>=3.0.2",
     "invenio-oauthclient>=8,<11",
     "invenio-rdm-records>=32.3.3,<33",
@@ -38,6 +41,10 @@ cache-keys = [
 ]
 
 [tool.uv.sources]
+# The search backend interface (SEARCH_BACKEND) is not in an invenio-search
+# release yet.
+invenio-search = { git = "https://github.com/front-matter/invenio-search", branch = "feat/search-backends" }
+invenio-search-paradedb = { git = "https://github.com/front-matter/invenio-search-paradedb", branch = "main" }
 # The authlib rewrite, as for Rogue Scholar (see invenio_rdm_starter.oidc).
 invenio-oauthclient = { git = "https://github.com/max-moser/invenio-oauthclient", branch = "mm/authlib" }
 
