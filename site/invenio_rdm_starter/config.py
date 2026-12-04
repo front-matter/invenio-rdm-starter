@@ -821,6 +821,12 @@ licenses, related works, references, citations and content (records with a PDF
 or a ZIP), and its Subjects facet is the records' OpenAlex fields and
 subfields, in place of InvenioRDM's, which listed every subject name."""
 
+SEARCH_BACKEND = "paradedb"
+"""Search with PostgreSQL and pg_search (invenio-search-paradedb) instead of
+OpenSearch, in every process (web, workers, CLI). The search tables live in
+the application database unless SEARCH_PARADEDB_DATABASE_URI is set.
+INVENIO_SEARCH_BACKEND=opensearch switches back to OpenSearch."""
+
 RDM_SEARCH = {
     # Supported values from RDM_FACETS
     "facets": [
