@@ -2484,7 +2484,7 @@ opensearch2 = [
 [[package]]
 name = "invenio-search-paradedb"
 version = "0.1.0"
-source = { git = "https://github.com/front-matter/invenio-search-paradedb?branch=main#6169732d3506ed743a92c62e35e26b83922d92b9" }
+source = { git = "https://github.com/front-matter/invenio-search-paradedb?branch=main#1f885e92bbd0a8769426030792c8e1e805131c2e" }
 dependencies = [
     { name = "invenio-base" },
     { name = "invenio-db", extra = ["postgresql"] },
