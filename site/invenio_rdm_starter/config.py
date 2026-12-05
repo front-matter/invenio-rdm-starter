@@ -827,6 +827,12 @@ OpenSearch, in every process (web, workers, CLI). The search tables live in
 the application database unless SEARCH_PARADEDB_DATABASE_URI is set.
 INVENIO_SEARCH_BACKEND=opensearch switches back to OpenSearch."""
 
+SEARCH_PARADEDB_UPDATE_EXTENSION = True
+"""Update pg_search in the database at startup when the server (the ParadeDB
+image or ParadeDB Cloud) runs a newer version than the database was created
+with. Needs the database user to own the extension; otherwise a warning is
+logged. INVENIO_SEARCH_PARADEDB_UPDATE_EXTENSION=false turns it off."""
+
 SQLALCHEMY_ENGINE_OPTIONS = {
     "pool_pre_ping": True,
     "pool_recycle": 300,
