@@ -44,7 +44,6 @@ cache-keys = [
 # The search backend interface (SEARCH_BACKEND) is not in an invenio-search
 # release yet.
 invenio-search = { git = "https://github.com/front-matter/invenio-search", branch = "feat/search-backends" }
-invenio-search-paradedb = { git = "https://github.com/front-matter/invenio-search-paradedb", branch = "main" }
 # The authlib rewrite, as for Rogue Scholar (see invenio_rdm_starter.oidc).
 invenio-oauthclient = { git = "https://github.com/max-moser/invenio-oauthclient", branch = "mm/authlib" }
 

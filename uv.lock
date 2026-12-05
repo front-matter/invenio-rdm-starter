@@ -2293,7 +2293,7 @@ requires-dist = [
     { name = "invenio-rdm-records", specifier = ">=32.3.3,<33" },
     { name = "invenio-s3", specifier = ">=3.0.2" },
     { name = "invenio-search", extras = ["opensearch2"], git = "https://github.com/front-matter/invenio-search?branch=feat%2Fsearch-backends" },
-    { name = "invenio-search-paradedb", git = "https://github.com/front-matter/invenio-search-paradedb?branch=main" },
+    { name = "invenio-search-paradedb", specifier = ">=0.2.0" },
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9.7.0" },
     { name = "prometheus-flask-exporter", specifier = ">=0.23.1" },
     { name = "sentry-sdk", extras = ["flask"], specifier = ">=2.0,<3" },
@@ -2483,13 +2483,20 @@ opensearch2 = [
 
 [[package]]
 name = "invenio-search-paradedb"
-version = "0.1.0"
-source = { git = "https://github.com/front-matter/invenio-search-paradedb?branch=main#745e1280544b969afc2dc96b91b9a34d504a94ea" }
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "flask" },
     { name = "invenio-base" },
     { name = "invenio-db", extra = ["postgresql"] },
     { name = "invenio-search", extra = ["opensearch2"] },
     { name = "luqum" },
+    { name = "opensearch-py" },
+    { name = "sqlalchemy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/76/18/797d90be0f42338ec268bb7bee5035a808fb816f66ae90140da9727df06d/invenio_search_paradedb-0.2.0.tar.gz", hash = "sha256:aa5bb83c14b0ff42190df38eda331e8e1285c8bc2df2851df9b7ed9e5113f159", size = 152713, upload-time = "2026-12-05T13:31:28.475Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ba/24/6516f7ebb48b21a6363c02cf28d9ee61f56fc89dfb6c8be2b90041a320c8/invenio_search_paradedb-0.2.0-py3-none-any.whl", hash = "sha256:4e4e3764f69dbb4d9f1d666820694366c8daacd380103ae3a1a1fe7629edbcab", size = 102176, upload-time = "2026-12-05T13:31:26.546Z" },
 ]
 
 [[package]]
