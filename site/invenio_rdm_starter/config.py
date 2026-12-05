@@ -831,7 +831,8 @@ SEARCH_PARADEDB_UPDATE_EXTENSION = True
 """Update pg_search in the database at startup when the server (the ParadeDB
 image or ParadeDB Cloud) runs a newer version than the database was created
 with. Needs the database user to own the extension; otherwise a warning is
-logged. INVENIO_SEARCH_PARADEDB_UPDATE_EXTENSION=false turns it off."""
+logged. INVENIO_SEARCH_PARADEDB_UPDATE_EXTENSION=False turns it off (capitalised:
+Invenio parses environment values as Python literals)."""
 
 SQLALCHEMY_ENGINE_OPTIONS = {
     "pool_pre_ping": True,
