@@ -837,6 +837,8 @@ Invenio parses environment values as Python literals)."""
 SQLALCHEMY_ENGINE_OPTIONS = {
     "pool_pre_ping": True,
     "pool_recycle": 1800,
+    "pool_size": int(os.environ.get("DB_POOL_SIZE", "2")),
+    "max_overflow": int(os.environ.get("DB_MAX_OVERFLOW", "2")),
     "connect_args": {
         "options": "-c timezone=UTC",
         "connect_timeout": 10,
@@ -850,9 +852,12 @@ SQLALCHEMY_ENGINE_OPTIONS = {
 that the server or a proxy dropped while idle instead of failing requests.
 Connections are kept for 30 minutes (TCP keepalives hold them open while
 idle): ParadeDB Cloud sometimes resets new connections while they are being
-opened, so each process should open as few as possible. Search shares this
-pool when it uses the application database. The UTC time zone is what
-invenio-db sets by default."""
+opened, so each process should open as few as possible. Each process keeps
+up to DB_POOL_SIZE connections (default 2, SQLAlchemy's 5) and opens up to
+DB_MAX_OVERFLOW more under load (default 2, SQLAlchemy's 10), so that the
+web and worker processes together stay well below the server's
+max_connections. Search shares this pool when it uses the application
+database. The UTC time zone is what invenio-db sets by default."""
 
 RDM_SEARCH = {
     # Supported values from RDM_FACETS
