@@ -305,11 +305,14 @@ services:
       db:
         condition: service_healthy
         required: false
+  # The default queue (indexing, emails, statistics) and the beat schedule.
+  # A fixed number of processes: without --concurrency Celery starts one per
+  # CPU of the host, each with its own database connections.
   worker:
     image: ${INVENIO_RDM_STARTER_IMAGE:-ghcr.io/front-matter/invenio-rdm-starter}:${INVENIO_RDM_STARTER_TAG:-latest}
     pull_policy: ${INVENIO_RDM_STARTER_PULL_POLICY:-missing}
     platform: linux/amd64
-    command: [ "celery", "-A", "invenio_app.celery", "worker", "--beat", "--schedule=/tmp/celerybeat-schedule", "--events", "--loglevel=WARNING" ]
+    command: [ "celery", "-A", "invenio_app.celery", "worker", "--beat", "--schedule=/tmp/celerybeat-schedule", "--concurrency=${CELERY_CONCURRENCY:-2}", "--events", "--loglevel=WARNING" ]
     volumes:
       - uploaded_data:/opt/invenio/var/instance/data
       # Shared: one store for every instance on this host. Read-write so
