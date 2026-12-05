@@ -827,6 +827,23 @@ OpenSearch, in every process (web, workers, CLI). The search tables live in
 the application database unless SEARCH_PARADEDB_DATABASE_URI is set.
 INVENIO_SEARCH_BACKEND=opensearch switches back to OpenSearch."""
 
+SQLALCHEMY_ENGINE_OPTIONS = {
+    "pool_pre_ping": True,
+    "pool_recycle": 300,
+    "connect_args": {
+        "options": "-c timezone=UTC",
+        "connect_timeout": 10,
+        "keepalives": 1,
+        "keepalives_idle": 30,
+        "keepalives_interval": 10,
+        "keepalives_count": 3,
+    },
+}
+"""Engine options for a hosted database (ParadeDB Cloud): replace connections
+that the server or a proxy dropped while idle instead of failing requests, and
+recycle them before idle timeouts. Search shares this pool when it uses the
+application database. The UTC time zone is what invenio-db sets by default."""
+
 RDM_SEARCH = {
     # Supported values from RDM_FACETS
     "facets": [
