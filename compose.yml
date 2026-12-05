@@ -61,6 +61,10 @@ x-set-base:
   # Celery broker (database + 1), results (+ 2), rate limits (+ 3) and
   # cache (+ 4).
   INVENIO_ACCOUNTS_SESSION_REDIS_URL: ${INVENIO_ACCOUNTS_SESSION_REDIS_URL:-redis://cache:6379/0}
+  # Bulk indexing tasks per indexing queue at a time, each with a database
+  # connection (invenio-indexer's default: 5). Lower it to spare a small
+  # database during a re-index.
+  INVENIO_INDEXER_MAX_BULK_CONSUMERS: ${INVENIO_INDEXER_MAX_BULK_CONSUMERS:-5}
 
   # Flask-Babel
   INVENIO_BABEL_DEFAULT_LOCALE: ${INVENIO_BABEL_DEFAULT_LOCALE:-en}
