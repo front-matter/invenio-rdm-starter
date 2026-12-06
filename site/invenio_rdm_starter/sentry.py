@@ -16,8 +16,24 @@ import sentry_sdk
 # Services whose WARNING events become Sentry issues.
 WARNING_SERVICES = frozenset({"invenio-search-paradedb"})
 
-# Fields of the event added as Sentry context (no request data).
-CONTEXT_KEYS = ("index", "aggregations", "cause", "causes")
+# Fields of the event that Sentry shows elsewhere (message, level, tags,
+# timestamp) or that are structlog internals; the others become its context.
+STANDARD_KEYS = frozenset(
+    {"event", "level", "logger", "timestamp", "service", "exc_info", "stack_info"}
+)
+
+# Longest string value kept in the context.
+MAX_VALUE_LENGTH = 2000
+
+
+def _context_value(value: Any) -> Any:
+    """A value Sentry can serialise, with long strings cut."""
+    if isinstance(value, (bool, int, float)) or value is None:
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_context_value(v) for v in value]
+    text = value if isinstance(value, str) else repr(value)
+    return text if len(text) <= MAX_VALUE_LENGTH else text[:MAX_VALUE_LENGTH] + "…"
 
 
 def report_service_warnings(
@@ -26,7 +42,8 @@ def report_service_warnings(
     """structlog processor: send warnings of WARNING_SERVICES to Sentry.
 
     Place it after ``add_log_level``. One issue per service, event and
-    cause (the fingerprint), with the event's fields as context.
+    cause (the fingerprint), with the event's other fields (e.g. ``error``,
+    ``index``, ``aggregations``) as the context "event".
     """
     service = event_dict.get("service")
     if event_dict.get("level") != "warning" or service not in WARNING_SERVICES:
@@ -37,7 +54,12 @@ def report_service_warnings(
         scope.fingerprint = [service, event, cause]
         scope.set_tag("service", service)
         scope.set_context(
-            "event", {k: event_dict[k] for k in CONTEXT_KEYS if k in event_dict}
+            "event",
+            {
+                k: _context_value(v)
+                for k, v in event_dict.items()
+                if k not in STANDARD_KEYS and not k.startswith("_")
+            },
         )
         sentry_sdk.capture_message(
             f"{event}: {cause}" if cause else event, level="warning"

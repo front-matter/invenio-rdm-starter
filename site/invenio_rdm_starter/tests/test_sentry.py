@@ -73,6 +73,20 @@ def test_search_fallback_warning_is_an_issue(events: list[dict[str, Any]]) -> No
     assert event["contexts"]["event"]["aggregations"] == ["subjects"]
 
 
+def test_warning_fields_are_the_issue_context(events: list[dict[str, Any]]) -> None:
+    """All fields of the warning, here the error, reach the issue."""
+    error = "(psycopg2.errors.InsufficientPrivilege) must be owner of extension"
+    log = structlog.get_logger().bind(service="invenio-search-paradedb")
+    log.warning("pg_search extension not updated", error=error, worker_pid=7)
+    log.warning("long", error="x" * 5000, versions=("0.26.6", object()))
+    sentry_sdk.flush()
+    assert events[0]["contexts"]["event"] == {"error": error, "worker_pid": 7}
+    long = events[1]["contexts"]["event"]
+    assert len(long["error"]) == 2001
+    assert long["versions"][0] == "0.26.6"
+    assert long["versions"][1].startswith("<object object")
+
+
 def test_other_warnings_and_debug_stay_in_the_logs(
     events: list[dict[str, Any]],
 ) -> None:
