@@ -7,14 +7,20 @@ from typing import Any
 import pytest
 import sentry_sdk
 import structlog
+from invenio_rdm_starter import celery_logging
 from invenio_rdm_starter.config import LOGGING_SENTRY_INIT_KWARGS
-from invenio_rdm_starter.sentry import report_service_warnings
-from structlog_sentry import SentryProcessor
+from sentry_sdk.integrations.flask import FlaskIntegration
+
+LOGGERS = ("", "invenio", "flask", "flask.app", "celery", "celery.task")
 
 
 @pytest.fixture()
-def events() -> Iterator[list[dict[str, Any]]]:
-    """Sentry events, captured by a transport instead of being sent."""
+def events(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, Any]]]:
+    """Sentry events captured by a transport, with the app's logging setup.
+
+    Sentry is initialised like invenio-logging does (FlaskIntegration plus
+    LOGGING_SENTRY_INIT_KWARGS); logging like in a Celery worker.
+    """
     captured: list[dict[str, Any]] = []
 
     class Transport(sentry_sdk.transport.Transport):
@@ -23,24 +29,24 @@ def events() -> Iterator[list[dict[str, Any]]]:
                 if item.type == "event":
                     captured.append(item.payload.json)
 
+    state = {
+        name: (list(logging.getLogger(name).handlers), logging.getLogger(name).level)
+        for name in LOGGERS
+    }
+    monkeypatch.delenv("INVENIO_DEBUG", raising=False)
     sentry_sdk.init(
         dsn="https://key@glitchtip.example.org/1",
         transport=Transport,
+        integrations=[FlaskIntegration()],
         **LOGGING_SENTRY_INIT_KWARGS,
     )
-    structlog.configure(
-        processors=[
-            structlog.stdlib.add_log_level,
-            report_service_warnings,
-            SentryProcessor(event_level=logging.ERROR),
-            structlog.processors.KeyValueRenderer(),
-        ],
-        logger_factory=structlog.ReturnLoggerFactory(),
-        cache_logger_on_first_use=False,
-    )
+    celery_logging.configure_celery_logging()
     yield captured
-    structlog.reset_defaults()
     sentry_sdk.init()  # no DSN: disabled
+    structlog.reset_defaults()
+    for name, (handlers, level) in state.items():
+        logging.getLogger(name).handlers = handlers
+        logging.getLogger(name).setLevel(level)
 
 
 def test_search_fallback_warning_is_an_issue(events: list[dict[str, Any]]) -> None:
@@ -81,8 +87,44 @@ def test_other_warnings_and_debug_stay_in_the_logs(
 def test_errors_are_reported_once(events: list[dict[str, Any]]) -> None:
     """SentryProcessor sends errors; the SDK's logging integration is off."""
     structlog.get_logger().error("database unreachable")
-    logging.getLogger("invenio").error("stdlib error")  # not through structlog
+    logging.getLogger("invenio").error("stdlib error")
     sentry_sdk.flush()
     assert [e.get("message") or e["logentry"]["message"] for e in events] == [
-        "database unreachable"
+        "database unreachable",
+        "stdlib error",
     ]
+
+
+@pytest.mark.parametrize(
+    "log",
+    [
+        lambda: structlog.get_logger().exception("task failed"),
+        lambda: logging.getLogger("celery.task").exception("task failed"),
+    ],
+)
+def test_logged_exceptions_have_their_traceback(
+    events: list[dict[str, Any]], log: Any
+) -> None:
+    try:
+        1 / 0  # noqa: B018
+    except ZeroDivisionError:
+        log()
+    sentry_sdk.flush()
+    assert len(events) == 1
+    (value,) = events[0]["exception"]["values"]
+    assert value["type"] == "ZeroDivisionError"
+    assert value["stacktrace"]["frames"]
+
+
+def test_unhandled_exceptions_are_reported_once(
+    events: list[dict[str, Any]],
+) -> None:
+    """Flask logs the exception its Sentry integration reports: one event."""
+    try:
+        1 / 0  # noqa: B018
+    except ZeroDivisionError as exc:
+        logging.getLogger("flask.app").exception("Exception on /x [GET]")
+        sentry_sdk.capture_exception(exc)  # what FlaskIntegration does
+    sentry_sdk.flush()
+    assert len(events) == 1
+    assert events[0]["exception"]["values"][0]["type"] == "ZeroDivisionError"

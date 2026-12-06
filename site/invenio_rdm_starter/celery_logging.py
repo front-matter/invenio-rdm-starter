@@ -20,6 +20,10 @@ def configure_celery_logging(**kwargs):
         structlog.stdlib.add_log_level,
         structlog.stdlib.add_logger_name,
         structlog.processors.TimeStamper(fmt="iso"),
+        # Before the renderers: SentryProcessor needs the exception itself
+        # (exc_info) to send its traceback, not the rendered text.
+        report_service_warnings,
+        SentryProcessor(event_level=logging.ERROR),
         structlog.processors.StackInfoRenderer(),
         structlog.processors.ExceptionRenderer(),
     ]
@@ -27,8 +31,6 @@ def configure_celery_logging(**kwargs):
     structlog.configure(
         processors=[
             *shared_processors,
-            report_service_warnings,
-            SentryProcessor(event_level=logging.ERROR),
             structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
         ],
         logger_factory=structlog.stdlib.LoggerFactory(),
@@ -48,7 +50,6 @@ def configure_celery_logging(**kwargs):
         ],
         foreign_pre_chain=[
             *shared_processors,
-            SentryProcessor(event_level=logging.ERROR),
         ],
     )
 
