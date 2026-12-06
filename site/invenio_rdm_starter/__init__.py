@@ -1,14 +1,16 @@
 """InvenioRDM Starter.
 
-Importing the package patches invenio-oauthclient's login views, below: every
-module of it is imported from its config (invenio_config.module), so the
-patches are in place before the app handles a login.
+Importing the package patches invenio-oauthclient's login views, below, and
+the default style of invenio-rdm-records' citations: every module of it is
+imported from its config (invenio_config.module), so the patches are in place
+before the app handles a request.
 """
 
 from dataclasses import replace
 
 import invenio_oauthclient.views.common as _oauthclient_views
-from flask import request, session
+import invenio_rdm_records.resources.serializers.csl as _csl
+from flask import current_app, request, session
 
 # The invenio-oauthclient authlib branch registers new users with the remote
 # app's signup_options, which default to auto_confirm=True for every app: a
@@ -75,3 +77,22 @@ def _patched_oauth_get_user(remote_app, user_info=None, access_token=None):
 
 
 _oauthclient_views.oauth_get_user = _patched_oauth_get_user
+
+
+# invenio-rdm-records' StringCitationSerializer formats a record's citation in
+# harvard-cite-them-right when a request names no style
+# (/api/records/<id> with Accept: text/x-bibliography): a default fixed in the
+# class, not the instance's RDM_CITATION_STYLES_DEFAULT, which the landing
+# page's citation box and the citation and reference lists use. Read that
+# instead.
+_SERIALIZER_DEFAULT_STYLE = _csl.StringCitationSerializer._default_style
+
+
+def _default_citation_style(self):
+    """The instance's citation style, for a citation that names none."""
+    return current_app.config.get(
+        "RDM_CITATION_STYLES_DEFAULT", _SERIALIZER_DEFAULT_STYLE
+    )
+
+
+_csl.StringCitationSerializer._default_style = property(_default_citation_style)
