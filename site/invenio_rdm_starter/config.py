@@ -20,6 +20,7 @@ from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
 from typing import cast
 import idutils
+from sentry_sdk.integrations.logging import LoggingIntegration
 from invenio_rdm_records.services.pids import providers
 from invenio_rdm_records.contrib import journal
 from invenio_records_resources.services.records.queryparser import (
@@ -335,6 +336,24 @@ command line sets it.
 
 CACHE_REDIS_URL = f"{_redis_base}/{_redis_db + 4}"
 """The application cache: Redis/Valkey database + 4."""
+
+
+# Invenio-Logging
+# ===============
+# Sentry (GlitchTip) is initialised once per process, by invenio-logging,
+# when INVENIO_SENTRY_DSN is set: it reports unhandled exceptions with the
+# request id. Log events reach Sentry through structlog (gunicorn.conf.py,
+# celery_logging.py): SentryProcessor sends ERROR and above.
+
+LOGGING_SENTRY_INIT_KWARGS = {
+    "environment": os.environ.get("INVENIO_ENVIRONMENT", "production"),
+    "include_local_variables": False,
+    "traces_sample_rate": 0.0,
+    # log events come from structlog's SentryProcessor; the SDK's logging
+    # integration would send each ERROR a second time
+    "disabled_integrations": [LoggingIntegration],
+}
+"""Options of invenio-logging's sentry_sdk.init."""
 
 
 # Invenio-Assets
