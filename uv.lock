@@ -2293,7 +2293,7 @@ requires-dist = [
     { name = "invenio-rdm-records", specifier = ">=32.3.3,<33" },
     { name = "invenio-s3", specifier = ">=3.0.2" },
     { name = "invenio-search", extras = ["opensearch2"], git = "https://github.com/front-matter/invenio-search?branch=feat%2Fsearch-backends" },
-    { name = "invenio-search-paradedb", specifier = ">=0.4.5" },
+    { name = "invenio-search-paradedb", specifier = ">=0.4.6" },
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9.7.0" },
     { name = "prometheus-flask-exporter", specifier = ">=0.23.1" },
     { name = "sentry-sdk", extras = ["flask"], specifier = ">=2.0,<3" },
@@ -2483,7 +2483,7 @@ opensearch2 = [
 
 [[package]]
 name = "invenio-search-paradedb"
-version = "0.4.5"
+version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "flask" },
@@ -2494,9 +2494,9 @@ dependencies = [
     { name = "opensearch-py" },
     { name = "sqlalchemy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/47/8e/8014b4f819feec744bd49c8c530c2a499651a10479760335a956a5526c6d/invenio_search_paradedb-0.4.5.tar.gz", hash = "sha256:e4087367c60ed9a1a166330e520642f8d5b84755dbba1de48a8b51ac1939dfa5", size = 184014, upload-time = "2026-12-06T16:22:29.908Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/ed/97a72aa132477c4dec3dedf8409de2d2ba03db99a71f4fe9483ac0a0b184/invenio_search_paradedb-0.4.6.tar.gz", hash = "sha256:53a5b5b83ad9bdcc5385d0fdae0dafe117c634327621a6125e0ce704fa2e584e", size = 185913, upload-time = "2026-12-06T19:30:30.773Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/1d/1be865705befb29b72e358eba31a14d006eee4f38be2395c2efa4ad2c87e/invenio_search_paradedb-0.4.5-py3-none-any.whl", hash = "sha256:cd53ef34a6ef4cbd1f4e2e25cd0cc08ef26639fdacecfc8b48441281e888d090", size = 119915, upload-time = "2026-12-06T16:22:27.547Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/1c/1ffaa6a850f414893d75ceb2295f577e46a9bf0a1fefb32dcf9c984d3d99/invenio_search_paradedb-0.4.6-py3-none-any.whl", hash = "sha256:8632a89a40937c4c1beec88d6d2f3d7ebef668619058d7e2ead0335522bd8181", size = 121601, upload-time = "2026-12-06T19:30:28.287Z" },
 ]
 
 [[package]]
