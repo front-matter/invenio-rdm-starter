@@ -29,6 +29,10 @@ from flask_babel import get_locale
 from invenio_pidbox import graph
 from invenio_rdm_records.proxies import current_rdm_records_service
 
+#: What commonmeta writes into a reference deposited without text -- a URL or
+#: a DOI and nothing else -- because InvenioRDM requires one.
+PLACEHOLDER_REFERENCE = "Unknown title"
+
 TEMPLATE = "invenio_rdm_starter/citations.html"
 REFERENCES_TEMPLATE = "invenio_rdm_starter/references.html"
 
@@ -159,9 +163,12 @@ def references_page(
     total = len(references)
     pages, page = _pages(total, page, size)
     first = (page - 1) * size
-    entries = graph.read_references(
-        references[first : first + size], locale=reader_locale()
-    )
+    entries = [
+        _without_placeholder(entry)
+        for entry in graph.read_references(
+            references[first : first + size], locale=reader_locale()
+        )
+    ]
     return {
         "entries": entries,
         "page": page,
@@ -170,6 +177,14 @@ def references_page(
         "size": size,
         "first": first + 1,
     }
+
+
+def _without_placeholder(entry: dict[str, Any]) -> dict[str, Any]:
+    """The reference without commonmeta's "Unknown title": the list shows its
+    URL or DOI alone, as it does a citation not formatted yet."""
+    if (entry.get("reference") or "").strip() == PLACEHOLDER_REFERENCE:
+        return {**entry, "reference": ""}
+    return entry
 
 
 def default_community_slug(record: Any) -> str | None:

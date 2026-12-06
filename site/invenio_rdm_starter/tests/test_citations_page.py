@@ -329,6 +329,24 @@ def test_a_reference_whose_work_is_read_is_rendered(kept):
     assert "pagination" not in html
 
 
+def test_a_reference_without_text_shows_its_url_alone(kept):
+    kept(0)
+    references = [
+        {
+            "reference": "Unknown title",
+            "scheme": "url",
+            "identifier": "https://datacite.org/blog/vision-2020/",
+        },
+        {"reference": "Unknown title", "scheme": "doi", "identifier": "10.5555/x"},
+    ]
+
+    html = _render_references(references, 1)
+
+    assert "Unknown title" not in html
+    assert 'href="https://datacite.org/blog/vision-2020/"' in html
+    assert "https://doi.org/10.5555/x" in html
+
+
 def test_the_record_page_pages_its_references():
     template = (
         ROOT / "templates/semantic-ui/invenio_app_rdm/records/details/details.html"
