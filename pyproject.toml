@@ -13,7 +13,7 @@ dependencies = [
     "invenio-search[opensearch2]>=3.1.2,<3.2.0",
     # Search served by PostgreSQL with pg_search (ParadeDB) instead of
     # OpenSearch (SEARCH_BACKEND = "paradedb").
-    "invenio-search-paradedb>=0.4.2",
+    "invenio-search-paradedb>=0.4.3",
     "invenio-s3>=3.0.2",
     "invenio-oauthclient>=8,<11",
     "invenio-rdm-records>=32.3.3,<33",
