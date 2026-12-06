@@ -2,6 +2,9 @@
 # Entrypoint script for InvenioRDM Starter
 set -e
 
+# Index setup and rebuilds run longer than the web's statement timeout
+export DB_STATEMENT_TIMEOUT=0
+
 # Creating database and tables if they do not exist...
 invenio db init create
 

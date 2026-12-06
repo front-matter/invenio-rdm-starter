@@ -840,7 +840,11 @@ SQLALCHEMY_ENGINE_OPTIONS = {
     "pool_size": int(os.environ.get("DB_POOL_SIZE", "2")),
     "max_overflow": int(os.environ.get("DB_MAX_OVERFLOW", "2")),
     "connect_args": {
-        "options": "-c timezone=UTC",
+        "options": (
+            "-c timezone=UTC"
+            f" -c statement_timeout={os.environ.get('DB_STATEMENT_TIMEOUT', '15s')}"
+            " -c max_parallel_workers_per_gather=0"
+        ),
         "connect_timeout": 10,
         "keepalives": 1,
         "keepalives_idle": 30,
@@ -857,7 +861,14 @@ up to DB_POOL_SIZE connections (default 2, SQLAlchemy's 5) and opens up to
 DB_MAX_OVERFLOW more under load (default 2, SQLAlchemy's 10), so that the
 web and worker processes together stay well below the server's
 max_connections. Search shares this pool when it uses the application
-database. The UTC time zone is what invenio-db sets by default."""
+database. The UTC time zone is what invenio-db sets by default.
+
+Statements are cancelled after DB_STATEMENT_TIMEOUT (default 15s, 0 for no
+limit): a runaway search fails with an error instead of holding a connection
+and the server's memory. Long maintenance commands (index init or rebuild,
+migrations) need DB_STATEMENT_TIMEOUT=0. Queries run without parallel workers:
+each worker would build its own copy of a search's aggregations, multiplying
+the memory one search takes on a small database server."""
 
 RDM_SEARCH = {
     # Supported values from RDM_FACETS
