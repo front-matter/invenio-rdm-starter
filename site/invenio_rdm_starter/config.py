@@ -343,7 +343,8 @@ CACHE_REDIS_URL = f"{_redis_base}/{_redis_db + 4}"
 # Sentry (GlitchTip) is initialised once per process, by invenio-logging,
 # when INVENIO_SENTRY_DSN is set: it reports unhandled exceptions with the
 # request id. Log events reach Sentry through structlog (gunicorn.conf.py,
-# celery_logging.py): SentryProcessor sends ERROR and above.
+# celery_logging.py): SentryProcessor sends ERROR and above, and
+# invenio_rdm_starter.sentry the warnings of invenio-search-paradedb.
 
 LOGGING_SENTRY_INIT_KWARGS = {
     "environment": os.environ.get("INVENIO_ENVIRONMENT", "production"),

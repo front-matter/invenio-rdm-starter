@@ -20,6 +20,7 @@ def _prepare_prometheus_multiproc_dir() -> None:
 
 def configure_logging() -> None:
     """Configure structlog with JSON (prod) or console (dev) output."""
+    from invenio_rdm_starter.sentry import report_service_warnings
     log_level_name = os.environ.get(
         "INVENIO_LOGGING_CONSOLE_LEVEL", "INFO"
     ).upper()
@@ -38,6 +39,7 @@ def configure_logging() -> None:
     structlog.configure(
         processors=[
             *shared_processors,
+            report_service_warnings,
             SentryProcessor(event_level=logging.ERROR),
             structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
         ],

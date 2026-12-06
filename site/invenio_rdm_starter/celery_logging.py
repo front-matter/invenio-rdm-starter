@@ -5,6 +5,8 @@ import structlog
 from celery.signals import setup_logging, task_postrun, task_prerun
 from structlog_sentry import SentryProcessor
 
+from .sentry import report_service_warnings
+
 
 @setup_logging.connect
 def configure_celery_logging(**kwargs):
@@ -25,6 +27,7 @@ def configure_celery_logging(**kwargs):
     structlog.configure(
         processors=[
             *shared_processors,
+            report_service_warnings,
             SentryProcessor(event_level=logging.ERROR),
             structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
         ],
