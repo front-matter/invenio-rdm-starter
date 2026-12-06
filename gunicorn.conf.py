@@ -67,6 +67,10 @@ def configure_logging() -> None:
 
     handler = logging.StreamHandler()
     handler.setFormatter(formatter)
+    # The level is the handler's too: invenio-logging sets the "invenio"
+    # logger to DEBUG ("the handlers' responsibility"), whose records
+    # would otherwise all reach this handler.
+    handler.setLevel(log_level)
 
     root = logging.getLogger()
     root.handlers = [handler]
