@@ -13,7 +13,7 @@ dependencies = [
     "invenio-search[opensearch2]>=3.1.2,<3.2.0",
     # Search served by PostgreSQL with pg_search (ParadeDB) instead of
     # OpenSearch (SEARCH_BACKEND = "paradedb").
-    "invenio-search-paradedb>=0.4.7",
+    "invenio-search-paradedb>=0.4.8",
     "invenio-s3>=3.0.2",
     "invenio-oauthclient>=8,<11",
     "invenio-rdm-records>=32.3.3,<33",
@@ -21,7 +21,7 @@ dependencies = [
     "gunicorn~=23.0.0",
     "commonmeta-py[backend]>=0.318,<1",
     "commonmeta-rs>=0.13.6,<1",
-    "invenio-pidbox>=0.9.21,<1",
+    "invenio-pidbox>=0.9.23,<1",
     "invenio-logging",
     "structlog>=25.0",
     "prometheus-flask-exporter>=0.23.1",         # no [sentry] extra
