@@ -35,7 +35,7 @@ Run `docker compose up` in the same directory as the `compose.yml` file.
 docker compose up
 ```
 
-If you run `docker compose up` for the first time, the InvenioRDM setup script needs to run. This script will create the InvenioRDM database, initialize the OpenSearch indexes, and create an admin user. The script will also install the default InvenioRDM records and communities.
+If you run `docker compose up` for the first time, the InvenioRDM setup script needs to run. This script will create the InvenioRDM database, initialize the search indexes, and create an admin user. The script will also install the default InvenioRDM records and communities.
 
 ```bash
 docker exec -it invenio-rdm-starter-worker-1 entrypoint.sh
@@ -76,7 +76,7 @@ Alternatively allow requests to localhost over HTTPS even when an invalid certif
 docker exec -it invenio-rdm-starter-web-1 invenio db drop --yes-i-know
 ```
 
-### How do I remove the InvenioRDM OpenSearch indexes?
+### How do I remove the InvenioRDM search indexes?
 
 ```bash
 docker exec -it invenio-rdm-starter-web-1 invenio index destroy --force --yes-i-know

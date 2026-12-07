@@ -4,8 +4,8 @@
 #
 #   $ docker compose up -d
 #
-# For Coolify, envy renders this file without proxy, database, cache and
-# search (front-matter/configurable, coolify/inveniordm-starter/).
+# For Coolify, envy renders this file without proxy, database and cache
+# (front-matter/configurable, coolify/inveniordm-starter/).
 #
 # The following services are included:
 # - Reverse proxy: Caddy (exposed ports: 80, 443)
@@ -14,8 +14,10 @@
 #   schedule, one for the low priority queue the jobs run on
 # - DB and search: PostgreSQL with pg_search (ParadeDB) (exposed port: 5432)
 # - Cache and message queue: Redis (exposed port: 6379)
-# - Search platform: OpenSearch (exposed ports: 9200, 9600), only with
-#   INVENIO_SEARCH_BACKEND=opensearch and `docker compose --profile opensearch`
+#
+# Search runs in the database (ParadeDB), so there is no search service. An
+# external OpenSearch cluster can be used instead with
+# INVENIO_SEARCH_BACKEND=opensearch and INVENIO_SEARCH_HOSTS.
 
 # Envy configuration (https://github.com/front-matter/envy). The x-set-*
 # blocks group the environment variables and are merged into the services.
@@ -47,12 +49,13 @@ x-set-base:
 
   # Invenio-Search
   # Search backend: "paradedb" serves search from PostgreSQL with pg_search
-  # (the db service); "opensearch" uses the search service (profile
-  # "opensearch").
+  # (the db service); "opensearch" uses the OpenSearch cluster at
+  # INVENIO_SEARCH_HOSTS, which this file doesn't run.
   INVENIO_SEARCH_BACKEND: ${INVENIO_SEARCH_BACKEND:-paradedb}
   # Database of the search tables; empty: the application database.
   INVENIO_SEARCH_PARADEDB_DATABASE_URI: ${INVENIO_SEARCH_PARADEDB_DATABASE_URI:-}
-  INVENIO_SEARCH_HOSTS: ${INVENIO_SEARCH_HOSTS:-['search:9200']}
+  # OpenSearch hosts, e.g. ['search.example.org:9200']; empty: localhost:9200.
+  INVENIO_SEARCH_HOSTS: ${INVENIO_SEARCH_HOSTS:-}
   # Prefix of the search indices, so that instances can share a cluster.
   INVENIO_SEARCH_INDEX_PREFIX: ${INVENIO_SEARCH_INDEX_PREFIX:-invenio-rdm-}
 
@@ -274,7 +277,7 @@ services:
   # (docker build -t ghcr.io/front-matter/invenio-rdm-starter .) is used instead.
   web:
     image: ${INVENIO_RDM_STARTER_IMAGE:-ghcr.io/front-matter/invenio-rdm-starter}:${INVENIO_RDM_STARTER_TAG:-latest}
-    pull_policy: ${INVENIO_RDM_STARTER_PULL_POLICY:-missing}
+    pull_policy: missing
     platform: linux/amd64
     expose:
       - "5000"
@@ -301,9 +304,6 @@ services:
         soft: 65536
         hard: 65536
     depends_on:
-      search:
-        condition: service_healthy
-        required: false
       cache:
         condition: service_healthy
         required: false
@@ -315,7 +315,7 @@ services:
   # CPU of the host, each with its own database connections.
   worker:
     image: ${INVENIO_RDM_STARTER_IMAGE:-ghcr.io/front-matter/invenio-rdm-starter}:${INVENIO_RDM_STARTER_TAG:-latest}
-    pull_policy: ${INVENIO_RDM_STARTER_PULL_POLICY:-missing}
+    pull_policy: missing
     platform: linux/amd64
     command: [ "celery", "-A", "invenio_app.celery", "worker", "--beat", "--schedule=/tmp/celerybeat-schedule", "--concurrency=${CELERY_CONCURRENCY:-2}", "--events", "--loglevel=WARNING" ]
     volumes:
@@ -330,9 +330,6 @@ services:
         soft: 65536
         hard: 65536
     depends_on:
-      search:
-        condition: service_healthy
-        required: false
       cache:
         condition: service_healthy
         required: false
@@ -346,7 +343,7 @@ services:
   # No --beat: only one worker may run the schedule.
   worker-low:
     image: ${INVENIO_RDM_STARTER_IMAGE:-ghcr.io/front-matter/invenio-rdm-starter}:${INVENIO_RDM_STARTER_TAG:-latest}
-    pull_policy: ${INVENIO_RDM_STARTER_PULL_POLICY:-missing}
+    pull_policy: missing
     platform: linux/amd64
     command: [ "celery", "-A", "invenio_app.celery", "worker", "--queues=low", "--hostname=low@%h", "--concurrency=${CELERY_LOW_CONCURRENCY:-2}", "--events", "--loglevel=WARNING" ]
     volumes:
@@ -359,9 +356,6 @@ services:
         soft: 65536
         hard: 65536
     depends_on:
-      search:
-        condition: service_healthy
-        required: false
       cache:
         condition: service_healthy
         required: false
@@ -406,34 +400,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
-  search:
-    image: opensearchproject/opensearch:2.19.7
-    profiles: ["opensearch"]
-    restart: "unless-stopped"
-    volumes:
-      - ./log4j2.properties:/usr/share/opensearch/config/log4j2.properties:ro
-    environment:
-      bootstrap.memory_lock: "true"
-      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
-      DISABLE_INSTALL_DEMO_CONFIG: "true"
-      DISABLE_SECURITY_PLUGIN: "true"
-      discovery.type: "single-node"
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-      nofile:
-        soft: 65536
-        hard: 65536
-    mem_limit: 2g
-    ports:
-      - "127.0.0.1:9200:9200"
-      - "127.0.0.1:9600:9600"
-    healthcheck:
-      test: [ "CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1" ]
-      interval: 10s
-      timeout: 5s
-      retries: 10
 volumes:
   uploaded_data:
   archived_data:

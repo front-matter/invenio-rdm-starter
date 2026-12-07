@@ -171,7 +171,8 @@ An award's citations are the publications it funded, the works whose funding nam
 
 ### Invenio-Search
 
-* `INVENIO_SEARCH_HOSTS` - The search host and port (as used in this Docker Compose), defaults to `['search:9200']`.
+* `INVENIO_SEARCH_BACKEND` - Where search runs: `paradedb` (the default) in the PostgreSQL database with pg_search, or `opensearch` in an external OpenSearch cluster.
+* `INVENIO_SEARCH_HOSTS` - The OpenSearch host and port, with `INVENIO_SEARCH_BACKEND=opensearch`, e.g. `['search.example.org:9200']`. Empty by default (`localhost:9200`).
 * `INVENIO_SEARCH_INDEX_PREFIX` - The search index prefix used by InvenioRDM, defaults to `invenio-rdm-`.
 
 ### Logging
@@ -226,7 +227,7 @@ Alternatively allow requests to localhost over HTTPS even when an invalid certif
 docker exec -it invenio-rdm-starter-web-1 invenio db drop --yes-i-know
 ```
 
-### How do I remove the InvenioRDM OpenSearch indexes?
+### How do I remove the InvenioRDM search indexes?
 
 ```bash
 docker exec -it invenio-rdm-starter-web-1 invenio index destroy --force --yes-i-know
