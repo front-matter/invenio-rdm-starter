@@ -323,9 +323,11 @@ JOBS_DEFAULT_QUEUE = "low"
 """The queue a job created in the Jobs dashboard runs on, unless changed there.
 
 Jobs are long runs (imports, citation refreshes, community updates), so they
-go to the low priority queue, which the ``worker-low`` service of compose.yml
-takes with a few processes of its own. The ``worker`` service keeps the
-default queue, ``celery``, free for the short tasks a request starts. Jobs
+go to the low priority queue. In Coolify the ``worker-low`` service of
+compose.yml takes it with a few processes of its own, and the ``worker``
+service keeps the default queue, ``celery``, free for the short tasks a request
+starts (CELERY_QUEUES=celery). Locally ``worker`` takes both queues, unless
+compose runs with ``--profile low``. Jobs
 created with ``invenio jobs create`` still get ``celery``: invenio-jobs's
 command line sets it.
 """

@@ -10,10 +10,13 @@
 # The following services are included:
 # - Reverse proxy: Caddy (exposed ports: 80, 443)
 # - Web application: Gunicorn (exposed port: none)
-# - Background tasks: Celery workers, one for the default queue and the beat
-#   schedule, one for the low priority queue the jobs run on
+# - Background tasks: a Celery worker for the default queue, the beat schedule
+#   and the low priority queue the jobs run on; with `--profile low` (and
+#   CELERY_QUEUES=celery), as in Coolify, a worker of its own for the low queue
 # - DB and search: PostgreSQL with pg_search (ParadeDB) (exposed port: 5432)
 # - Cache and message queue: Redis (exposed port: 6379)
+# - Celery metrics for Prometheus: celery-exporter (exposed port: 9808), only
+#   with `docker compose --profile monitoring`
 #
 # Search runs in the database (ParadeDB), so there is no search service. An
 # external OpenSearch cluster can be used instead with
@@ -310,14 +313,16 @@ services:
       db:
         condition: service_healthy
         required: false
-  # The default queue (indexing, emails, statistics) and the beat schedule.
+  # The default queue (indexing, emails, statistics) and the beat schedule,
+  # and locally also the low priority queue of the jobs (CELERY_QUEUES), as
+  # worker-low only runs in Coolify, where CELERY_QUEUES=celery.
   # A fixed number of processes: without --concurrency Celery starts one per
   # CPU of the host, each with its own database connections.
   worker:
     image: ${INVENIO_RDM_STARTER_IMAGE:-ghcr.io/front-matter/invenio-rdm-starter}:${INVENIO_RDM_STARTER_TAG:-latest}
     pull_policy: missing
     platform: linux/amd64
-    command: [ "celery", "-A", "invenio_app.celery", "worker", "--beat", "--schedule=/tmp/celerybeat-schedule", "--concurrency=${CELERY_CONCURRENCY:-2}", "--events", "--loglevel=WARNING" ]
+    command: [ "celery", "-A", "invenio_app.celery", "worker", "--beat", "--schedule=/tmp/celerybeat-schedule", "--queues=${CELERY_QUEUES:-celery,low}", "--concurrency=${CELERY_CONCURRENCY:-2}", "--events", "--loglevel=WARNING" ]
     volumes:
       - uploaded_data:/opt/invenio/var/instance/data
       # Shared: one store for every instance on this host. Read-write so
@@ -340,9 +345,12 @@ services:
   # default (JOBS_DEFAULT_QUEUE), and the batches of a works import. A worker
   # of its own, so a long job doesn't hold up the default queue, with a few
   # processes, since every record an import saves reads the commonmeta store.
-  # No --beat: only one worker may run the schedule.
+  # No --beat: only one worker may run the schedule. For Coolify (envy render
+  # --service worker-low); locally only with --profile low, and with
+  # CELERY_QUEUES=celery for worker.
   worker-low:
     image: ${INVENIO_RDM_STARTER_IMAGE:-ghcr.io/front-matter/invenio-rdm-starter}:${INVENIO_RDM_STARTER_TAG:-latest}
+    profiles: ["low"]
     pull_policy: missing
     platform: linux/amd64
     command: [ "celery", "-A", "invenio_app.celery", "worker", "--queues=low", "--hostname=low@%h", "--concurrency=${CELERY_LOW_CONCURRENCY:-2}", "--events", "--loglevel=WARNING" ]
@@ -362,8 +370,11 @@ services:
       db:
         condition: service_healthy
         required: false
+  # Prometheus metrics of the Celery queues, for Coolify (envy render
+  # --service celery-exporter); locally only with --profile monitoring.
   celery-exporter:
     image: danihodovic/celery-exporter:0.12.2
+    profiles: ["monitoring"]
     restart: "unless-stopped"
     command: [ "--broker-url=${INVENIO_CELERY_BROKER_URL:-redis://cache:6379/0}" ]
     ports:
