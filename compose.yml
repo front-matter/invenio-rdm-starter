@@ -4,17 +4,13 @@
 #
 #   $ docker compose up -d
 #
-# For Coolify, envy renders this file without proxy, database and cache
-# (front-matter/configurable, coolify/inveniordm-starter/).
-#
 # The following services are included:
 # - Reverse proxy: Caddy (exposed ports: 80, 443)
 # - Web application: Gunicorn (exposed port: none)
 # - Background tasks: a Celery worker for the default queue, the beat schedule
-#   and the low priority queue the jobs run on; with `--profile low` (and
-#   CELERY_QUEUES=celery), as in Coolify, a worker of its own for the low queue
+#   and the low priority queue the jobs run on
 # - DB and search: PostgreSQL with pg_search (ParadeDB) (exposed port: 5432)
-# - Cache and message queue: Redis (exposed port: 6379)
+# - Cache and message queue: Valkey (exposed port: 6379)
 # - Celery metrics for Prometheus: celery-exporter (exposed port: 9808), only
 #   with `docker compose --profile monitoring`
 #
@@ -29,10 +25,7 @@
 x-envy:
   HUGO_TITLE: InvenioRDM Starter
   HUGO_PARAMS_DESCRIPTION: >
-    InvenioRDM is the open source turn-key research data management platform,
-    with detailed documentation available [here](https://inveniordm.docs.cern.ch).
-    InvenioRDM Starter facilitates deployment and configuration of InvenioRDM,
-    allowing you to run InvenioRDM on your local computer within 15 min.
+    InvenioRDM is the open source turn-key research data management platform, with detailed documentation available [here](https://inveniordm.docs.cern.ch). InvenioRDM Starter facilitates deployment and configuration of InvenioRDM, allowing you to run InvenioRDM on your local computer within 15 min.
   HUGO_LANGUAGE_CODE: en-US
   HUGO_IGNORE_LOGS:
     - warning-goldmark-raw-html
@@ -148,8 +141,9 @@ x-set-base:
 # Sending email.
 x-set-mail:
   # Mail
-  &mail
+
   # Don't send emails; False turns sending on.
+  &mail
   INVENIO_MAIL_SUPPRESS_SEND: ${INVENIO_MAIL_SUPPRESS_SEND:-True}
   INVENIO_MAIL_SERVER: ${INVENIO_MAIL_SERVER:-127.0.0.1}
   INVENIO_MAIL_PORT: ${INVENIO_MAIL_PORT:-587}
@@ -187,9 +181,10 @@ x-set-s3:
 # Web application: trusted hosts, languages, secret key and theme.
 x-set-web:
   # Flask
-  &web
+
   # The hosts the app answers for. In production, the site's host only, and
   # route only that host to the app.
+  &web
   INVENIO_TRUSTED_HOSTS: ${INVENIO_TRUSTED_HOSTS:-['0.0.0.0', 'localhost', '127.0.0.1']}
   # Number of proxies in front of web (Caddy locally) whose X-Forwarded-*
   # headers are trusted.
@@ -221,8 +216,9 @@ x-set-web:
 x-set-authentication:
   # Authentication
   # See: https://inveniordm.docs.cern.ch/operate/customize/authentication/
-  &authentication
+
   # Whether or not login with local account credentials should be enabled.
+  &authentication
   INVENIO_ACCOUNTS_LOCAL_LOGIN_ENABLED: ${INVENIO_ACCOUNTS_LOCAL_LOGIN_ENABLED:-True}
   # Default user visibility: restricted or public.
   INVENIO_ACCOUNTS_DEFAULT_USER_VISIBILITY: ${INVENIO_ACCOUNTS_DEFAULT_USER_VISIBILITY:-restricted}
@@ -301,7 +297,7 @@ services:
       retries: 3
       start_period: 40s
     environment:
-      <<: [*base, *mail, *doi, *s3, *web, *authentication]
+      <<: [ *base, *mail, *doi, *s3, *web, *authentication ]
     ulimits:
       nofile:
         soft: 65536
@@ -329,7 +325,7 @@ services:
       # SQLite can create the store's -shm; see COMMONMETA_DB above.
       - ${COMMONMETA_HOST_DIR:-/var/lib/commonmeta}:/var/lib/commonmeta
     environment:
-      <<: [*base, *mail, *doi, *s3]
+      <<: [ *base, *mail, *doi, *s3 ]
     ulimits:
       nofile:
         soft: 65536
@@ -345,12 +341,10 @@ services:
   # default (JOBS_DEFAULT_QUEUE), and the batches of a works import. A worker
   # of its own, so a long job doesn't hold up the default queue, with a few
   # processes, since every record an import saves reads the commonmeta store.
-  # No --beat: only one worker may run the schedule. For Coolify (envy render
-  # --service worker-low); locally only with --profile low, and with
-  # CELERY_QUEUES=celery for worker.
+  # No --beat: only one worker may run the schedule.
   worker-low:
     image: ${INVENIO_RDM_STARTER_IMAGE:-ghcr.io/front-matter/invenio-rdm-starter}:${INVENIO_RDM_STARTER_TAG:-latest}
-    profiles: ["low"]
+    profiles: [ "low" ]
     pull_policy: missing
     platform: linux/amd64
     command: [ "celery", "-A", "invenio_app.celery", "worker", "--queues=low", "--hostname=low@%h", "--concurrency=${CELERY_LOW_CONCURRENCY:-2}", "--events", "--loglevel=WARNING" ]
@@ -358,7 +352,7 @@ services:
       - uploaded_data:/opt/invenio/var/instance/data
       - ${COMMONMETA_HOST_DIR:-/var/lib/commonmeta}:/var/lib/commonmeta
     environment:
-      <<: [*base, *mail, *doi, *s3]
+      <<: [ *base, *mail, *doi, *s3 ]
     ulimits:
       nofile:
         soft: 65536
@@ -374,7 +368,7 @@ services:
   # --service celery-exporter); locally only with --profile monitoring.
   celery-exporter:
     image: danihodovic/celery-exporter:0.12.2
-    profiles: ["monitoring"]
+    profiles: [ "monitoring" ]
     restart: "unless-stopped"
     command: [ "--broker-url=${INVENIO_CELERY_BROKER_URL:-redis://cache:6379/0}" ]
     ports:
