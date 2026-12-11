@@ -32,7 +32,6 @@ def test_the_login_views_are_patched():
     import invenio_oauthclient.views.common as views
 
     assert views.oauth_register is invenio_rdm_starter._patched_oauth_register
-    assert views.oauth_get_user is invenio_rdm_starter._patched_oauth_get_user
 
 
 @pytest.fixture
@@ -96,27 +95,62 @@ CONFIRMED_USER = SimpleNamespace(confirmed_at="2026-11-11")
 UNCONFIRMED_USER = SimpleNamespace(confirmed_at=None)
 
 
-def lookup(monkeypatch, by_identity, by_email):
-    """oauth_get_user, where the identity and the email each find a user."""
+def match(monkeypatch, remote, by_email):
+    """resolve_matching_user, where the branch's email lookup finds by_email."""
+    from invenio_oauthclient.remote_apps.base import RemoteApp
 
-    def fake(remote_app, user_info=None, access_token=None):
-        return by_identity or (by_email if user_info.user.get("email") else None)
-
-    monkeypatch.setattr(invenio_rdm_starter, "_orig_oauth_get_user", fake)
-    info = UserInfo({"email": EMAIL}, "1", "github")
-    return invenio_rdm_starter._patched_oauth_get_user(None, info)
+    monkeypatch.setattr(
+        RemoteApp, "resolve_matching_user", lambda self, *a, **kw: by_email
+    )
+    info = UserInfo({"email": EMAIL}, "1", remote.name)
+    return remote.resolve_matching_user(info, access_token="token")
 
 
 @pytest.mark.parametrize(
-    "by_identity, by_email, expected",
+    "remote",
     [
-        (None, CONFIRMED_USER, CONFIRMED_USER),
-        (None, UNCONFIRMED_USER, None),
-        (UNCONFIRMED_USER, None, UNCONFIRMED_USER),
-        (None, None, None),
+        remote_app(OAuthClientRemoteApp, "orcid"),
+        remote_app(GitHubRemoteApp, "github"),
+    ],
+    ids=["oidc", "github"],
+)
+@pytest.mark.parametrize(
+    "by_email, expected",
+    [
+        (CONFIRMED_USER, CONFIRMED_USER),
+        (UNCONFIRMED_USER, None),
+        (None, None),
     ],
 )
 def test_an_unconfirmed_user_is_not_found_by_email(
-    monkeypatch, by_identity, by_email, expected
+    monkeypatch, remote, by_email, expected
 ):
-    assert lookup(monkeypatch, by_identity, by_email) is expected
+    assert match(monkeypatch, remote, by_email) is expected
+
+
+def issuer_app(**kwargs):
+    return OAuthClientRemoteApp(
+        name="authentik", client_id="APP-1", client_secret="secret", **kwargs
+    )
+
+
+@pytest.mark.parametrize(
+    "issuer",
+    [
+        "https://auth.example.org/application/o/starter",
+        "https://auth.example.org/application/o/starter/",
+    ],
+)
+def test_a_trailing_slash_on_the_issuer_is_dropped(issuer):
+    app = issuer_app(issuer=issuer)
+
+    assert app.server_metadata_url == (
+        "https://auth.example.org/application/o/starter/"
+        ".well-known/openid-configuration"
+    )
+
+
+def test_server_metadata_overrides_the_issuer():
+    url = "https://other.example/.well-known/openid-configuration"
+
+    assert issuer_app(server_metadata=url).server_metadata_url == url

@@ -183,8 +183,8 @@ Configured as for Rogue Scholar. Every OIDC provider uses
 invenio_rdm_starter.oidc.OAuthClientRemoteApp, the authlib branch's
 OIDCRemoteApp with verified email addresses only, usr_xxxxxxxx usernames and
 ORCID iDs linked. Each is configured only when its issuer or client id is
-set. The issuer, without a trailing slash, gives the discovery document,
-<issuer>/.well-known/openid-configuration, and the logout URL, its
+set. The issuer, with or without a trailing slash, gives the discovery
+document, <issuer>/.well-known/openid-configuration, and the logout URL, its
 end_session_endpoint; server_metadata and logout_url override them.
 Defaults, each overridden by passing it:
   scope - "openid email profile" (GitHubRemoteApp: "read:user user:email")

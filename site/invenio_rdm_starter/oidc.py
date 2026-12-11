@@ -102,11 +102,32 @@ def normalize_orcid(value: object) -> str | None:
 USERNAME_SCHEME = re.compile(rf"usr_[{USERNAME_ALPHABET}]{{8}}")
 
 
-class OAuthClientRemoteApp(OIDCRemoteApp):
+class ConfirmedEmailMatch:
+    """Match a login to an account by email only if its address is confirmed.
+
+    When no linked identity or token matches a login, the branch's
+    RemoteApp.resolve_matching_user falls back to the user with the same email
+    address. An unconfirmed account's address is unproven: anyone logging in
+    with ORCID can register one with someone else's address, and that person's
+    next Keycloak or GitHub login would land in it.
+    """
+
+    def resolve_matching_user(
+        self, user_info: UserInfo, access_token: str | None = None
+    ) -> User | None:
+        """The user with the login's email address, if they confirmed it."""
+        user = super().resolve_matching_user(user_info, access_token=access_token)
+        if user is None or user.confirmed_at is None:
+            return None
+        return user
+
+
+class OAuthClientRemoteApp(ConfirmedEmailMatch, OIDCRemoteApp):
     """Log in through a provider's OIDC, shaped for the signup form.
 
     The provider is given by its issuer: the discovery document is read from
-    <issuer>/.well-known/openid-configuration, and logout ends the provider's
+    <issuer>/.well-known/openid-configuration (a server_metadata URL gets that
+    suffix too, unless it ends with it already), and logout ends the provider's
     session too if the document has an end_session_endpoint (Keycloak and
     Authentik do; ORCID, Google and Discord do not). server_metadata and
     logout_url override them. The scope is "openid email profile" unless
@@ -137,7 +158,8 @@ class OAuthClientRemoteApp(OIDCRemoteApp):
         if server_metadata is None:
             if not issuer:
                 raise ValueError("an issuer or server_metadata is required")
-            server_metadata = f"{issuer}/.well-known/openid-configuration"
+            # The branch's RemoteApp appends /.well-known/openid-configuration.
+            server_metadata = issuer
         self.issuer = issuer
         self.orcid_claim = orcid_claim
         title = kwargs.pop("title", None)
@@ -247,7 +269,7 @@ GITHUB_SERVER_METADATA = ServerMetadata(
 )
 
 
-class GitHubRemoteApp(BaseRemoteApp):
+class GitHubRemoteApp(ConfirmedEmailMatch, BaseRemoteApp):
     """Log in with a GitHub account through GitHub's OAuth2.
 
     GitHub has no OIDC: there is no ID token, so the user and their email
