@@ -28,7 +28,7 @@ def test_the_filter_is_registered_for_templates(monkeypatch):
     """The dates section of the record page uses it as format_edtf."""
     monkeypatch.setattr("invenio_rdm_starter.views.require_config", lambda app: None)
     monkeypatch.setattr(
-        "invenio_rdm_starter.views.GunicornPrometheusMetrics", lambda *a, **k: None
+        "invenio_rdm_starter.views._UIMetrics", lambda *a, **k: None
     )
     app = Flask(__name__)
     app.register_blueprint(create_blueprint(app))

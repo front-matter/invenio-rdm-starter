@@ -18,7 +18,6 @@ dependencies = [
     "invenio-oauthclient>=8,<11",
     "invenio-rdm-records>=32.3.3,<33",
     "setuptools>=70,<81",
-    "gunicorn~=23.0.0",
     "commonmeta-py[backend]>=0.318,<1",
     "commonmeta-rs>=0.13.6,<1",
     "invenio-pidbox>=0.9.23,<1",
@@ -27,6 +26,7 @@ dependencies = [
     "prometheus-flask-exporter>=0.23.1",         # no [sentry] extra
     "sentry-sdk[flask]>=2.0,<3",
     "structlog-sentry>=2.1.0",
+    "granian>=2.8,<3",
 ]
 
 [tool.uv]

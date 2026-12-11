@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "handlers": {
+    "console": {
+      "()": "invenio_rdm_starter.server_logging.console_handler"
+    }
+  },
+  "loggers": {
+    "_granian": {
+      "handlers": ["console"],
+      "propagate": false
+    },
+    "granian.access": {
+      "handlers": ["console"],
+      "level": "INFO",
+      "propagate": false
+    }
+  },
+  "root": {
+    "handlers": ["console"]
+  }
+}

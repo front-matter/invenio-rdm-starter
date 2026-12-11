@@ -7,8 +7,8 @@ from pathlib import Path
 from flask import Blueprint, abort, current_app, request
 from invenio_administration.permissions import administration_permission
 from prometheus_flask_exporter.multiprocess import (
-    GunicornPrometheusMetrics,
-    GunicornInternalPrometheusMetrics,
+    MultiprocessInternalPrometheusMetrics,
+    MultiprocessPrometheusMetrics,
 )
 
 from .citations import (
@@ -58,10 +58,18 @@ def _metrics_access(f):
     return decorated
 
 
+class _UIMetrics(MultiprocessPrometheusMetrics):
+    """Metrics of the UI app, read through the API app's /metrics."""
+
+    def should_start_http_server(self) -> bool:
+        """Never: the API app serves the metrics of every worker process."""
+        return False
+
+
 def _init_metrics(app, **kwargs):
-    """Initialize API metrics using Gunicorn multiprocess mode."""
+    """Initialize API metrics in multiprocess mode, one file per worker."""
     _ensure_multiproc_dir()
-    return GunicornInternalPrometheusMetrics(app, **kwargs)
+    return MultiprocessInternalPrometheusMetrics(app, **kwargs)
 
 
 def _ensure_multiproc_dir():
@@ -111,7 +119,7 @@ def create_blueprint(app):
     # Track UI app requests in the shared multiprocess registry without
     # exposing an endpoint on the UI app.
     _ensure_multiproc_dir()
-    GunicornPrometheusMetrics(app, group_by="endpoint", export_defaults=True)
+    _UIMetrics(app, group_by="endpoint", export_defaults=True)
 
     blueprint = Blueprint(
         "invenio_rdm_starter",

@@ -344,7 +344,7 @@ CACHE_REDIS_URL = f"{_redis_base}/{_redis_db + 4}"
 # ===============
 # Sentry (GlitchTip) is initialised once per process, by invenio-logging,
 # when INVENIO_SENTRY_DSN is set: it reports unhandled exceptions with the
-# request id. Log events reach Sentry through structlog (gunicorn.conf.py,
+# request id. Log events reach Sentry through structlog (server_logging.py,
 # celery_logging.py): SentryProcessor sends ERROR and above, and
 # invenio_rdm_starter.sentry the warnings of invenio-search-paradedb.
 
@@ -369,6 +369,23 @@ WEBPACKEXT_PROJECT = "invenio_assets.webpack:rspack_project"
 # Invenio-App
 # ===========
 # See https://invenio-app.readthedocs.io/en/latest/configuration.html
+
+PROXYFIX_CONFIG = {"x_for": 2, "x_proto": 1}
+"""Take the client's address from the X-Forwarded-For header of the two
+proxies in front (Traefik, then Caddy), and the scheme from the
+X-Forwarded-Proto header of the nearest.
+
+The scheme makes the URLs Flask builds https: Granian passes the scheme of the
+connection it was sent, http. The address is what the rate limiter keys
+anonymous users on, with their user agent; a proxy's own, which every request
+came from, would make the limit one per browser version rather than per
+visitor.
+
+ProxyFix trusts only the last two values of X-Forwarded-For, the ones the
+proxies themselves appended, so a client can't choose its address by sending
+the header. Caddy must trust Traefik's X-Forwarded-For (trusted_proxies) for
+the header to have both. With another number of proxies, set
+INVENIO_PROXYFIX_CONFIG, e.g. "{'x_for': 1, 'x_proto': 1}" for Caddy alone."""
 
 try:
     INVENIO_APP_RDM_VERSION = version("invenio-app-rdm")

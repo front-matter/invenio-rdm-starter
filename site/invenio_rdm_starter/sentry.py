@@ -1,7 +1,7 @@
 """Sentry (GlitchTip) reporting beyond errors.
 
 Sentry receives log events at ERROR and above (structlog's SentryProcessor in
-gunicorn.conf.py and celery_logging.py). Some warnings deserve an issue too:
+server_logging.py and celery_logging.py). Some warnings deserve an issue too:
 invenio-search-paradedb warns when part of a search unexpectedly runs in SQL
 instead of inside ParadeDB, or when aggregations are returned empty to protect
 the database. The search still works, so it is not an error, but it is slow

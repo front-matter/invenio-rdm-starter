@@ -57,7 +57,7 @@ InvenioRDM Starter differs from the `Dockerfile` and `docker-compose.yml` genera
 * The [invenio-app-rdm](https://github.com/front-matter/invenio-rdm-starter/pkgs/container/invenio-rdm-starter) prebuilt Docker image provided by InvenioRDM Starter is used instead of building the image locally.
 * [Debian Trixie](https://www.debian.org/releases/trixie/) is used as the Docker image Linux distribution instead of `Almalinux`.
 * The Docker image uses `Python 3.13` and `Node 22` (not `18`).
-* The Docker image uses `gunicorn` as the WSGI server instead of `uwsgi`.
+* The Docker image uses `Granian` as the WSGI server instead of `uwsgi`.
 * Docker Compose uses `Caddy` as the reverse proxy server instead of `Nginx`. InvenioRDM Starter will run locally at `https://localhost`, and uses a self-signed ssl certificate issued by `Caddy`.
 * Docker Compose uses `Redis` as the message broker instead of `RabbitMQ`
 * Initial setup happens via a script instead of via invenio-cli.
@@ -106,6 +106,6 @@ The Python Celery framework can [use either Redis or RabbitMQ](https://docs.cele
 
 The [official Python Docker images](https://hub.docker.com/_/python) use either Debian or Alpine, making them a good starting point (e.g. security fixes) for the InvenioRDM Docker image. Almalinux has a [complicated relationship with RedHat Linux](https://almalinux.org/blog/future-of-almalinux/). Alpine generates smaller images compared to Debian but most developers are less familar with Alpine and some people [report issues](https://pythonspeed.com/articles/alpine-docker-python/) with building Python packages on Alpine. InvenioRDM Starter uses Debian 13 (Trixie), released in August 2025.
 
-### Why use `gunicorn` instead of `uwsgi` as the Python application server?
+### Why use `Granian` instead of `uwsgi` as the Python application server?
 
-Both are popular Python application servers. More importantly InvenioRDM Starter uses one configuration and Docker container for both the web UI and API, simplifying deployment.
+Granian is a fast application server written in Rust, which also serves the static files itself, so no extra web server is needed for them. More importantly InvenioRDM Starter uses one configuration and Docker container for both the web UI and API, simplifying deployment.

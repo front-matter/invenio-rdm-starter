@@ -79,7 +79,7 @@ The `docker-compose.yml` configuration can be modified to suit your needs using 
 * `INVENIO_COMMUNITIES_IDENTITIES_CACHE_REDIS_URL` - The communities Redis cache used by InvenioRDM, defaults to `redis://cache:6379/4`.
 * `INVENIO_CELERY_BROKER_URL` - The Celery Redis broker used by InvenioRDM, defaults to `redis://cache:6379/5`.
 
-* `INVENIO_WSGI_PROXIES` - The number of proxies used by InvenioRDM, defaults to `4`.
+* `INVENIO_PROXYFIX_CONFIG` - The X-Forwarded-* headers trusted from the proxies in front of InvenioRDM, defaults to `{'x_for': 2, 'x_proto': 1}` (Traefik, then Caddy).
 * `INVENIO_SECRET_KEY` - The secret key used by InvenioRDM, defaults to `changeme`.
 
 ### Invenio-Theme
@@ -204,7 +204,7 @@ the `invenio-cli` command-line tool in the following ways:
 * The [invenio-app-rdm](https://github.com/front-matter/invenio-rdm-starter/pkgs/container/invenio-rdm-starter) prebuilt Docker image provided by InvenioRDM Starter is used instead of building the image locally.
 * [Debian Bookworm](https://www.debian.org/releases/bookworm/) is used as the Docker image Linux distribution instead of `Almalinux`.
 * The Docker image uses `Python 3.13` (not `3.9`) and `Node 20` (not `18`).
-* The Docker image uses `gunicorn` as the WSGI server instead of `uwsgi`.
+* The Docker image uses `Granian` as the WSGI server instead of `uwsgi`.
 * Docker Compose uses `Caddy` as the reverse proxy server instead of `Nginx`. InvenioRDM Starter will run locally at `https://localhost`, and uses a self-signed ssl certificate issued by `Caddy`.
 * Docker Compose uses `Redis` as the message broker instead of `RabbitMQ`
 * Initial setup happens via a script running at container startup instead of via invenio-cli.
@@ -257,6 +257,6 @@ The Python Celery framework can [use either Redis or RabbitMQ](https://docs.cele
 
 The [official Python Docker images](https://hub.docker.com/_/python) use either Debian or Alpine, making them a good starting point (e.g. security fixes) for the InvenioRDM Docker image. Almalinux has a [complicated relationship with RedHat Linux](https://almalinux.org/blog/future-of-almalinux/). Alpine generates smaller images compared to Debian but most developers are less familar with Alpine and some people [report issues](https://pythonspeed.com/articles/alpine-docker-python/) with building Python packages on Alpine. InvenioRDM Starter uses Debian 12 (Bookworm), released in June 2023.
 
-### Why use `gunicorn` instead of `uwsgi` as the Python application server?
+### Why use `Granian` instead of `uwsgi` as the Python application server?
 
-Both are popular Python application servers. More importantly InvenioRDM Starter uses one configuration and Docker container for both the web UI and API, simplifying deployment.
+Granian is a fast application server written in Rust, which also serves the static files itself, so no extra web server is needed for them. More importantly InvenioRDM Starter uses one configuration and Docker container for both the web UI and API, simplifying deployment.

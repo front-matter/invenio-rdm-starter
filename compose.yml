@@ -6,7 +6,7 @@
 #
 # The following services are included:
 # - Reverse proxy: Caddy (exposed ports: 80, 443)
-# - Web application: Gunicorn (exposed port: none)
+# - Web application: Granian (exposed port: none)
 # - Background tasks: a Celery worker for the default queue, the beat schedule
 #   and the low priority queue the jobs run on
 # - DB and search: PostgreSQL with pg_search (ParadeDB) (exposed port: 5432)
@@ -66,7 +66,7 @@ x-set-base:
   INVENIO_INDEXER_MAX_BULK_CONSUMERS: ${INVENIO_INDEXER_MAX_BULK_CONSUMERS:-5}
   # Database connections per process: kept open (pool size) and opened on
   # top under load (max overflow). Each web process needs one per thread
-  # (gunicorn --threads 4), each Celery process one.
+  # (GRANIAN_BLOCKING_THREADS=4), each Celery process one.
   DB_POOL_SIZE: ${DB_POOL_SIZE:-2}
   DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-2}
 
@@ -114,7 +114,7 @@ x-set-base:
   # Error reports to GlitchTip or Sentry (invenio-logging).
   INVENIO_SENTRY_DSN: ${INVENIO_SENTRY_DSN:-}
 
-  # Prometheus multiprocess metrics (Gunicorn)
+  # Prometheus multiprocess metrics (one file per Granian worker)
   PROMETHEUS_MULTIPROC_DIR: ${PROMETHEUS_MULTIPROC_DIR:-/tmp/prometheus_multiproc}
 
   # Commonmeta store (ROR organizations and ORCID persons) for invenio-pidbox,
@@ -186,9 +186,9 @@ x-set-web:
   # route only that host to the app.
   &web
   INVENIO_TRUSTED_HOSTS: ${INVENIO_TRUSTED_HOSTS:-['0.0.0.0', 'localhost', '127.0.0.1']}
-  # Number of proxies in front of web (Caddy locally) whose X-Forwarded-*
-  # headers are trusted.
-  INVENIO_WSGI_PROXIES: ${INVENIO_WSGI_PROXIES:-1}
+  # The proxies in front of web whose X-Forwarded-* headers are trusted are
+  # PROXYFIX_CONFIG in config.py (two: Traefik, then Caddy); override it with
+  # INVENIO_PROXYFIX_CONFIG.
 
   # Invenio-I18N (exclude INVENIO_BABEL_DEFAULT_LOCALE)
   INVENIO_ISO639_LANGUAGES: ${INVENIO_ISO639_LANGUAGES:-de,es,fr}

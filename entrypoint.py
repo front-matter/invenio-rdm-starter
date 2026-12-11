@@ -175,7 +175,7 @@ def main():
         traceback.print_exc()
         sys.exit(1)
 
-    # Execute the command passed as arguments (e.g., gunicorn, celery)
+    # Execute the command passed as arguments (e.g., granian, celery)
     if len(sys.argv) > 1:
         print(f"Starting application: {' '.join(sys.argv[1:])}")
         os.execvp(sys.argv[1], sys.argv[1:])

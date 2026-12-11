@@ -136,7 +136,7 @@ RUN --mount=type=cache,sharing=locked,target=/var/cache/apt \
 #
 # The assets directory is deliberately not among them. It is where pnpm and
 # rspack work, so copying it brings its node_modules along -- over 700 MB of
-# the image, in a single layer. Nothing reads it at runtime: gunicorn serves
+# the image, in a single layer. Nothing reads it at runtime: Granian serves
 # what rspack already wrote to static/dist, whose manifest.json is how
 # Flask-WebpackExt finds a bundle, and the entrypoint runs no webpack or
 # collect step. The cost is that assets cannot be rebuilt inside a running
@@ -151,8 +151,29 @@ COPY --chown=1000:0 site ${INVENIO_INSTANCE_PATH}/site
 COPY --chown=1000:0 templates ${INVENIO_INSTANCE_PATH}/templates
 COPY --chown=1000:0 ./invenio.cfg ${INVENIO_INSTANCE_PATH}/invenio.cfg
 
-# Prepare Gunicorn and Metrics
-COPY --chown=1000:0 ./gunicorn.conf.py ${INVENIO_INSTANCE_PATH}/
+# Prepare Granian and Metrics
+#
+# Granian serves the app: two worker processes of four threads each. It serves
+# /static itself, from the files collected into the instance's static folder,
+# which is all Flask served there; the app sees no request for them. Logging
+# goes through structlog (granian-logging.json,
+# invenio_rdm_starter.server_logging), the access log too: the headers named in
+# its format are what the request event reads them from. A worker that dies is
+# started again; Granian doesn't by default.
+COPY --chown=1000:0 ./granian-logging.json ${INVENIO_INSTANCE_PATH}/
+ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus_multiproc \
+    GRANIAN_INTERFACE=wsgi \
+    GRANIAN_HOST=0.0.0.0 \
+    GRANIAN_PORT=5000 \
+    GRANIAN_WORKERS=2 \
+    GRANIAN_BLOCKING_THREADS=4 \
+    GRANIAN_RESPAWN_FAILED_WORKERS=true \
+    GRANIAN_WEBSOCKETS=false \
+    GRANIAN_STATIC_PATH_ROUTE=/static \
+    GRANIAN_STATIC_PATH_MOUNT=/opt/invenio/var/instance/static \
+    GRANIAN_LOG_CONFIG=/opt/invenio/var/instance/granian-logging.json \
+    GRANIAN_LOG_ACCESS_ENABLED=true \
+    GRANIAN_LOG_ACCESS_FMT='%(addr)s "%(method)s %(path)s %(protocol)s" %(status)d %(dt_ms).3f %(header{x-forwarded-for})s %(header{user-agent})s %(header{x-request-id})s'
 RUN mkdir -p /tmp/prometheus_multiproc && chown 1000:0 /tmp/prometheus_multiproc
 
 # Copy maintenance scripts, run with `invenio shell scripts/<name>.py`
@@ -169,4 +190,6 @@ COPY --chown=1000:0 --chmod=755 ./entrypoint.sh /opt/invenio/.venv/bin/entrypoin
 WORKDIR ${INVENIO_INSTANCE_PATH}
 USER invenio
 EXPOSE 5000
-CMD ["gunicorn", "invenio_app.wsgi:application", "--bind", "0.0.0.0:5000", "--workers", "2", "--threads", "4", "--config", "/opt/invenio/var/instance/gunicorn.conf.py"]
+# Metrics files a previous start of the container left behind are removed
+# first: the workers' counters would otherwise be added to theirs.
+CMD ["sh", "-c", "rm -f \"$PROMETHEUS_MULTIPROC_DIR\"/*.db && exec granian invenio_app.wsgi:application"]
